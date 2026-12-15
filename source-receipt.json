@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-13T10:02:59.175Z",
-  "fileSetSHA256": "5ac9ebbd4df4c9e9b4d2c6dad10d72e10ad2e59f1feb0430a4d58f0b4caaabb0",
+  "createdAt": "2026-12-15T08:10:23.011Z",
+  "fileSetSHA256": "1a6625523f1e9f8e1b65fd2f46560dc7c722b48f7f4c041b1307ae4c0b622db4",
   "files": [
     {
       "path": ".gitattributes",
@@ -24685,7 +24685,7 @@
     },
     {
       "path": "scripts/audit-eduwork-distribution.mjs",
-      "sha256": "4cd3aecbe8f0e03bf0f524abbb0ab6f4005d076220a8f5f18446a5ed5884966a"
+      "sha256": "cd872d938918339540c35ac3ee5bfdba2adf4475870d77a30e90aa63609bd36d"
     },
     {
       "path": "scripts/build-desktop-candidate.ps1",
@@ -24749,7 +24749,7 @@
     },
     {
       "path": "scripts/ci-eduwork-windows-release.mjs",
-      "sha256": "7809690073db8c89ea1abe6b1852ab65014643183958fce0f8f1b95f4a40171a"
+      "sha256": "1c47e3033d4c110e138c8084254b7771e6c5b44a669b5267c079bade442bae32"
     },
     {
       "path": "scripts/ci-eduwork-windows-release.ps1",
@@ -24825,7 +24825,7 @@
     },
     {
       "path": "scripts/github-update-manifest.mjs",
-      "sha256": "4f27b48c5cb81627b1c240c3a71ff21b3b23e6998a2367b92a2bfc0ae24c8868"
+      "sha256": "4120d7bb6c3c1d00f39acb27247dc7e924a419fdffbd4976c3b0eecb8457cb16"
     },
     {
       "path": "scripts/inject-side-chat-plugin.mjs",
@@ -24893,7 +24893,7 @@
     },
     {
       "path": "scripts/lib/local-install.mjs",
-      "sha256": "8787a5a0e932a47c29cf569817bf6d20890a8e0fa5bf1050e93dd4a7b9108428"
+      "sha256": "0ef39fe9d26e6e2d5132d706e169cb81b7f21bb640debba1855756bd01e1f686"
     },
     {
       "path": "scripts/lib/macos-architecture.mjs",
@@ -24957,7 +24957,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "a5499b1e2797a971ed95623e921c09a61eb0651d6b2b4ed5a462f595973eb510"
+      "sha256": "174509284a2ba86e4ba06f0e74f51ae60cba1c4f3c7bdd6835dd0b0bf551e97d"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
@@ -24977,7 +24977,7 @@
     },
     {
       "path": "scripts/local-desktop-pipeline.mjs",
-      "sha256": "84e48233161a58cd6146d6168f02287830146c256af65c1c7edcfadbad112b5d"
+      "sha256": "64c529d185596157749c49445bdbc3701d8ea4ca651e2067fd6523df43b958cd"
     },
     {
       "path": "scripts/macos-dmg/background.swift",
@@ -25041,7 +25041,7 @@
     },
     {
       "path": "scripts/pack-portable-extractor.ps1",
-      "sha256": "d2e7d364fd15e1c6a53691db6132233d8e371e7c838d7353be618573562856da"
+      "sha256": "3383da28cdf9e49f7f61985504dc336faaefb9eb40c2d6aff85d87f24d38f9d3"
     },
     {
       "path": "scripts/pack-windows-installer.mjs",
@@ -25049,11 +25049,11 @@
     },
     {
       "path": "scripts/pack-windows-release.mjs",
-      "sha256": "edaa531aac85a1a8b5b9dd4e645b41223ea0a35ef7e1503be198e9c73d363b01"
+      "sha256": "7fa032d394009b482e6fd5aa3d342301a01f2bb9c8712d0b380701612d6744a2"
     },
     {
       "path": "scripts/pack-windows-release.ps1",
-      "sha256": "16b7314f6e2d90d6a20dd6647f31d18fef2684241f634d6c7a53fdc4b425f1f6"
+      "sha256": "20e1d01c5eb6afa79eaf6db11b4f6e589b830adc26b0814f0ee179b1d0735f0e"
     },
     {
       "path": "scripts/package-linux-appimage.mjs",
@@ -25157,7 +25157,7 @@
     },
     {
       "path": "scripts/portable-extractor.mjs",
-      "sha256": "413251e7fc589752e2447749d267f6beec21067affa29d8fd57394882e37edd9"
+      "sha256": "a3d357526d06e803effbae3191dd5d49e4e4717cc6302cfc9e760456ccb2c849"
     },
     {
       "path": "scripts/portable-product-links.mjs",
@@ -25281,7 +25281,7 @@
     },
     {
       "path": "scripts/publish-windows-release.mjs",
-      "sha256": "a665211cfc2626c21ce6e19bc96e2c5499c271e1686ca78c0c43742ce937031d"
+      "sha256": "72ebbd0487d8b2560bf8940ad63a432565abb6a4a0b91c81e2040c64ae5161a4"
     },
     {
       "path": "scripts/published-package-inputs.mjs",

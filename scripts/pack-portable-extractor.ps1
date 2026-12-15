@@ -19,7 +19,7 @@ try {
     $reader = [IO.StreamReader]::new($matches[0].Open())
     try { $desktop = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
     $rootName = $matches[0].FullName.Split('/')[0]
-    $expectedDistribution = switch ($rootName) { 'EduWork' {'eduwork'} 'EduWork-ECNU' {'eduwork-chatecnu'} default {throw 'Unsupported release root'} }
+    $expectedDistribution = switch ($rootName) { 'EduWork' {'eduwork'} 'EduWork-ECNU' {'eduwork-chatecnu'} 'JDwork' {'jdwork'} default {throw 'Unsupported release root'} }
     & node (Join-Path $PSScriptRoot 'desktop-build-plan.mjs') --identity --version $desktop.productVersion | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Unsupported desktop release version' }
     if ($desktop.shell -ne 'electron' -or $desktop.distribution -cne $expectedDistribution) { throw 'Unsupported release identity' }

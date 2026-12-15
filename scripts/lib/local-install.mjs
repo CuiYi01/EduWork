@@ -3,7 +3,7 @@ import { childPath, isDirectory, pathExists } from './build-util.mjs'
 
 /** Resolve the archive's application name from the product identity. */
 export function desktopApplicationName({ edition, platform, sourceAlpha = false }) {
-  if (!['EduWork', 'EduWork-ECNU'].includes(edition)) throw new Error('Unknown desktop edition')
+  if (!['EduWork', 'EduWork-ECNU', 'JDwork'].includes(edition)) throw new Error('Unknown desktop edition')
   if (platform === 'win32') return edition
   if (platform === 'darwin') return `${edition}${sourceAlpha ? ' Alpha' : ''}.app`
   throw new Error('Unsupported desktop install platform')

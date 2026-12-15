@@ -24,7 +24,7 @@ export async function packWindowsRelease({ candidate, output, development = fals
     }
     await setUpdaterManifest({ executable: join(candidate, 'resources/update/EduWork-Updater.exe'), verifyOnly: true })
   }
-  const names = { eduwork: 'EduWork', 'eduwork-chatecnu': 'EduWork-ECNU' }
+  const names = { eduwork: 'EduWork', 'eduwork-chatecnu': 'EduWork-ECNU', jdwork: 'JDwork' }
   const name = names[identity.distribution]
   if (!name) throw new Error('Unknown release distribution')
   if (basename(output) !== `${name}-${identity.productVersion}-windows-x64-electron.zip`) {

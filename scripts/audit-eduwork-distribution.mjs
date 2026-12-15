@@ -197,7 +197,8 @@ export function auditDistribution({ root, edition = 'generic', verifyReceipt = f
   if (edition === 'ecnu') {
     if (files.some(file => /^(?:scripts|dsh-desktop|dsh-plugins|dsh-bundles|runtime-resources)\//.test(file))) errors.push('Institution repository duplicates core layout; put institution-owned inputs under edition/')
     const lock = files.includes('core.lock.json') ? json('core.lock.json') : null
-    if (!lock || lock.repository !== 'https://github.com/ecnu/EduWork.git' || !/^[a-f0-9]{64}$/.test(lock.sourceFileSetSHA256 ?? '')) errors.push('core.lock.json must identify the public core and its source file set')
+    const coreRepositories = ['https://github.com/ecnu/EduWork.git', 'https://github.com/liuran1199/EduWork.git']
+    if (!lock || !coreRepositories.includes(lock.repository) || !/^[a-f0-9]{64}$/.test(lock.sourceFileSetSHA256 ?? '')) errors.push('core.lock.json must identify the public core and its source file set')
     if (lock && lock.commit === null && lock.readiness === 'review-only-no-core-commit') warnings.push('Review-only snapshot cannot be used by clean CI until a core commit is recorded')
     else if (lock && !/^[a-f0-9]{40}$/.test(lock.commit ?? '')) errors.push('core.lock.json must pin an exact public core commit')
   }

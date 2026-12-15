@@ -12,7 +12,7 @@ export function releasePublication(edition,version) {
 }
 
 export function validateReceipt(receipt, {repository, version, commit}) {
-  const edition = {'ecnu/eduwork':'EduWork','ecnu/eduwork-ecnu':'EduWork-ECNU'}[repository?.toLowerCase()]
+  const edition = {'ecnu/eduwork':'EduWork','ecnu/eduwork-ecnu':'EduWork-ECNU','liuran1199/cppu-eduwork':'JDwork'}[repository?.toLowerCase()]
   releaseChannel(version)
   if (!edition || !/^[a-f0-9]{40}$/.test(commit)) throw Error('Invalid release repository/version/commit')
   if (receipt.schemaVersion !== 1 || receipt.kind !== 'eduwork-windows-release' || receipt.passed !== true || receipt.version !== version || receipt.edition !== edition || receipt.shell !== 'electron' || receipt.platform !== 'windows-x64' || receipt.editionCommit !== commit) throw Error('Release identity or validation does not match this workflow')
@@ -46,7 +46,7 @@ function validateFileIdentity(file,name,label='portable extractor asset') {
   if(file?.name!==name || !/^[a-f0-9]{64}$/.test(file?.sha256??'') || !Number.isSafeInteger(file?.bytes) || file.bytes<1)throw Error('Invalid '+label+': '+name)
 }
 export function validateExtractorReceipt(extractor,receipt) {
-  const distribution={'EduWork':'eduwork','EduWork-ECNU':'eduwork-chatecnu'}[receipt.edition]
+  const distribution={'EduWork':'eduwork','EduWork-ECNU':'eduwork-chatecnu','JDwork':'jdwork'}[receipt.edition]
   if(extractor.schemaVersion!==1 || extractor.kind!=='eduwork-portable-extractor' || extractor.format!=='zip-containing-self-extracting-exe' || extractor.version!==receipt.version || extractor.distribution!==distribution)throw Error('Portable extractor identity differs from the release')
   for(const key of ['name','bytes','sha256']) {
     if(extractor.payload?.[key]!==receipt.asset[key])throw Error('Portable extractor payload differs from the update ZIP')

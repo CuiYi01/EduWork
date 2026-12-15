@@ -64,7 +64,7 @@ export async function localDesktopPipeline({
   // Set before any work: the native-input stage downloads and compiles, and both
   // layers read this root.
   if (cacheRoot) setCacheRoot(cacheRoot)
-  const name = coreRoot === editionRoot ? 'EduWork' : 'EduWork-ECNU'
+  const name = coreRoot === editionRoot ? 'EduWork' : 'JDwork'
   // The pinned compiler workspace uses the corepack/npm entries bundled with
   // Node.js 24; newer Node releases no longer ship corepack.
   assertPinnedNodeVersion()

@@ -94,7 +94,8 @@ export async function ciEduworkWindowsRelease({
     }
   }
 
-  const name = coreRoot === editionRoot ? 'EduWork' : 'EduWork-ECNU'
+  const distributionId = (await readJSON(join(editionRoot, 'edition/distribution.json'))).id
+  const name = coreRoot === editionRoot ? 'EduWork' : ({ 'eduwork-chatecnu': 'EduWork-ECNU', jdwork: 'JDwork' }[distributionId] ?? 'EduWork-ECNU')
   // The core source receipt fixes which version this checkout may publish. It is
   // read before any build work starts, so a mismatched edition fails fast.
   const source = await readJSON(join(coreRoot, 'source-receipt.json'))

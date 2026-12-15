@@ -21,7 +21,7 @@ export function portableMigrationManifestField(receipt) {
  return optional?{portableMigrationSameVersion:target}:{portableMigration:target}
 }
 export function githubUpdateManifest(receipt,repository) {
- const editions={'ecnu/eduwork':['EduWork','eduwork'],'ecnu/eduwork-ecnu':['EduWork-ECNU','eduwork-chatecnu']}
+ const editions={'ecnu/eduwork':['EduWork','eduwork'],'ecnu/eduwork-ecnu':['EduWork-ECNU','eduwork-chatecnu'],'liuran1199/cppu-eduwork':['JDwork','jdwork']}
  const identity=editions[repository?.toLowerCase()]
  const channel=releaseChannel(receipt.version)
  const qualifiedSource=receipt.kind===(channel==='stable'?'eduwork-source-release':'eduwork-source-alpha') && receipt.platform==='windows' && receipt.automaticUpdates===true && receipt.checks?.updateContract==='passed'

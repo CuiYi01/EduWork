@@ -56,7 +56,7 @@ export async function packPortableExtractor({ archive, expectedSHA256, outputDir
   desktopVersion(version)
   const identityBytes = await readZipEntry(archive, `${root}/resources/app/eduwork.desktop.json`)
   const desktop = JSON.parse(identityBytes.toString('utf8'))
-  const distribution = root === 'EduWork' ? 'eduwork' : 'eduwork-chatecnu'
+  const distribution = root === 'EduWork' ? 'eduwork' : root === 'JDwork' ? 'jdwork' : 'eduwork-chatecnu'
   if (desktop.productVersion !== version || desktop.shell !== 'electron' || desktop.distribution !== distribution) {
     throw new Error('Unsupported release identity')
   }
