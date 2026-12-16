@@ -72,6 +72,67 @@ function VisualStyleRow({ service }) {
   )
 }
 
+function useQuotaSnapshot(service) {
+  return useSyncExternalStore(
+    listener => service.subscribe(listener),
+    () => service.getSnapshot(),
+    () => service.getSnapshot(),
+  )
+}
+
+function quotaPct(used, limit) {
+  if (!(limit > 0)) return 0
+  return Math.min(100, Math.max(0, Math.round((used / limit) * 100)))
+}
+
+function quotaResetLabel(resetAt) {
+  const text = String(resetAt || '')
+  return text ? text.slice(0, 10) : ''
+}
+
+function QuotaDetails({ service }) {
+  const snapshot = useQuotaSnapshot(service)
+  const v = snapshot?.value
+  if (!v || v.ready !== true) return null
+  const used = Number(v.usedPoints) || 0
+  const limit = Number(v.effectiveLimit) || 0
+  const remain = Number(v.remainingPoints) || 0
+  const tokens = Number(v.usedTokens) || 0
+  return h('div', {
+    style: {
+      margin: '6px 12px 8px', padding: '10px 12px', borderRadius: 10,
+      background: 'var(--dsw-alias-bg-layer-2)', border: '1px solid var(--dsw-alias-border-l2)',
+      fontSize: 12, lineHeight: 1.6, color: 'var(--dsw-alias-label-primary)',
+    },
+  },
+    h('div', { style: { fontWeight: 600 } }, `今日积分 ${used.toFixed(2)} / ${limit.toFixed(0)} 点`),
+    h('div', { style: { color: 'var(--dsw-alias-label-secondary)' } }, `剩余 ${remain.toFixed(2)} 点 · 已用 ${(tokens / 10000).toFixed(1)} 万 tokens`),
+    h('div', { style: { height: 4, marginTop: 6, borderRadius: 999, overflow: 'hidden', background: 'var(--dsw-alias-border-l2)' } },
+      h('div', { style: { width: `${quotaPct(used, limit)}%`, height: '100%', background: 'var(--dsw-alias-brand-primary)' } })),
+  )
+}
+
+function QuotaSettingsRow({ service }) {
+  const snapshot = useQuotaSnapshot(service)
+  const v = snapshot?.value
+  if (!v || v.ready !== true) return null
+  const used = Number(v.usedPoints) || 0
+  const limit = Number(v.effectiveLimit) || 0
+  const remain = Number(v.remainingPoints) || 0
+  const tokens = Number(v.usedTokens) || 0
+  return h('section', { style: { padding: '16px 0', borderBottom: '1px solid var(--dsw-alias-border-l2)' } },
+    h('div', { style: { marginBottom: 8, color: 'var(--dsw-alias-label-primary)', fontSize: 14 } }, '今日积分与用量'),
+    h('div', { style: { display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 8 } },
+      h('div', { style: { color: 'var(--dsw-alias-label-primary)', fontSize: 13 } },
+        `已用 ${used.toFixed(2)} / ${limit.toFixed(0)} 点 · 剩余 ${remain.toFixed(2)} 点`),
+      h('div', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } }, `${(tokens / 10000).toFixed(1)} 万 tokens`)),
+    h('div', { style: { height: 4, marginTop: 8, borderRadius: 999, overflow: 'hidden', background: 'var(--dsw-alias-border-l2)' } },
+      h('div', { style: { width: `${quotaPct(used, limit)}%`, height: '100%', background: 'var(--dsw-alias-brand-primary)' } })),
+    h('div', { style: { marginTop: 6, color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } },
+      `每天 100 点 · 周期 ${v.period || '-'}${quotaResetLabel(v.resetAt) ? ` · ${quotaResetLabel(v.resetAt)} 重置` : ''}`),
+  )
+}
+
 function ProductBrandName({ service }) {
   const identity = productIdentity(useBrandSnapshot(service))
   return h('span', {
@@ -135,6 +196,21 @@ export function apply(ctx) {
     name: 'settings.general.item', id: 'chatecnu-visual-style', order: 15,
     inject: () => ({ service: scope }),
   }, VisualStyleRow))
+
+  // JDwork: 今日积分 / 用量（host 侧 cppu-quota settings 命名空间，cppu-data-query 插件定时写入）
+  try {
+    const quotaScope = ctx.configForms.get('cppu-quota')
+    ctx.slots.inject('oidc.account.menu.details', () => ctx.slots.register({
+      name: 'oidc.account.menu.details', id: 'cppu-quota', order: 20,
+      inject: () => ({ service: quotaScope }),
+    }, QuotaDetails))
+    ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+      name: 'settings.general.item', id: 'cppu-quota', order: 16,
+      inject: () => ({ service: quotaScope }),
+    }, QuotaSettingsRow))
+  } catch (error) {
+    console.warn('[eduwork] quota display unavailable', error)
+  }
 }
 
 export { ProductBrandName, ProductMark }

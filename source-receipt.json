@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T09:03:54.709Z",
-  "fileSetSHA256": "0858fb18216c6fad73ac277a77246137b08a7cd75ca62b7fc044750d5aa5606b",
+  "createdAt": "2026-12-16T10:56:02.417Z",
+  "fileSetSHA256": "576a0ef97addbe17a5e7dfacb4b02df61a0271be4cd9dfcbb519202cee837d69",
   "files": [
     {
       "path": ".gitattributes",
@@ -2749,7 +2749,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/index.ts",
-      "sha256": "83449996b5c7abee2918d6513935e4a97654015919a55a98996a7c0fcdbf7c65"
+      "sha256": "d4ad6f2685857f3f6cae95012965149fa2f6003c81d7023731538cd57bf4a05c"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/product-identity.js",
