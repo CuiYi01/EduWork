@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T08:29:56.931Z",
-  "fileSetSHA256": "de3f88fcb0aa20a81455fe30d0fef68dd287b85d96b17b0d1b736f2e167d6225",
+  "createdAt": "2026-12-16T09:03:54.709Z",
+  "fileSetSHA256": "0858fb18216c6fad73ac277a77246137b08a7cd75ca62b7fc044750d5aa5606b",
   "files": [
     {
       "path": ".gitattributes",
@@ -24841,7 +24841,7 @@
     },
     {
       "path": "scripts/install-desktop-config.mjs",
-      "sha256": "035c171661e32322aec81bdcb1706e18a1b6e28c8b8769ed723017729148acdb"
+      "sha256": "bf8bc7c4d1605f6b619349fd0f3eb92096ddb6bd78d6623ddae80b3c0e4bf599"
     },
     {
       "path": "scripts/install-desktop-config.ps1",

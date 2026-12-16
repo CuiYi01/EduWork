@@ -25,7 +25,8 @@ export async function installDesktopConfig({ output, defaultConfig = '' } = {}) 
   const editionExamples = join(dirname(defaultConfig), 'examples')
   if (await isDirectory(editionExamples) && editionExamples !== join(source, 'examples')) {
     for (const entry of await readdir(editionExamples, { withFileTypes: true })) {
-      if (!entry.isFile() || !entry.name.endsWith('.jsonc')) continue
+      // JDwork: also ship small release-owned assets (e.g. product.logoFile = examples/logo.png).
+      if (!entry.isFile() || !/\.(jsonc|png|webp|svg|jpe?g)$/i.test(entry.name)) continue
       await copyFileTo(join(editionExamples, entry.name), join(destination, 'examples', entry.name))
     }
   }
