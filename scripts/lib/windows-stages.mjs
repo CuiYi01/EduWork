@@ -209,7 +209,12 @@ async function acceptWindows({ workspace, coreRoot }) {
   await copyTree(join(desktop, 'config'), join(gui, 'config'))
   const bootstrapEnabled = await pathExists(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
   if (verifyPublisherBootstrap && !bootstrapEnabled) throw new Error('Publisher acceptance requires a packaged descriptor')
-  if (bootstrapEnabled && !verifyPublisherBootstrap) {
+  // JDwork: the signed content source is served from the campus-only HTTPS domain
+  // (https://jdwork.cppu.edu.cn/content). GitHub-hosted CI cannot reach it, so the
+  // packaged-launch acceptance uses an isolated synthetic config instead; the real
+  // first-launch download is verified on the campus network.
+  const offlineContent = process.env.JDWORK_CI_OFFLINE_CONTENT === '1'
+  if (bootstrapEnabled && (!verifyPublisherBootstrap || offlineContent)) {
     // Exercise the offline migration path with an isolated synthetic profile.
     // CI never needs institution credentials or a live configuration server.
     // First-run download/signature/rollback behavior has synthetic Node tests.
@@ -226,7 +231,7 @@ async function acceptWindows({ workspace, coreRoot }) {
   }
 
   const environment = { ...process.env, EDUWORK_DESKTOP_TEST_DATA_ROOT: join(gui, 'data') }
-  if (verifyPublisherBootstrap) delete environment.EDUWORK_CONFIG_FILE
+  if (verifyPublisherBootstrap && !offlineContent) delete environment.EDUWORK_CONFIG_FILE
   else environment.EDUWORK_CONFIG_FILE = config
   await smokeWindowsDesktop({ desktop, gui, coreRoot, environment })
   if (edition === 'EduWork') {
@@ -245,11 +250,13 @@ async function acceptWindows({ workspace, coreRoot }) {
   await runNode(join(coreRoot, 'scripts/verify-media-template.mjs'), [frozenProduct])
   checks.mediaTemplate = 'passed'
   checks.sourceSnapshot = workspace.parameters.verifySnapshot ? 'passed' : 'not-run-working-tree'
-  if (verifyPublisherBootstrap) {
+  if (verifyPublisherBootstrap && !offlineContent) {
     const started = await readJSON(join(gui, 'data/logs/desktop-start.json'))
     const descriptor = await readJSON(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
     verifyPublisherFirstLaunch(descriptor, started)
     checks.publisherFirstLaunch = 'passed'
+  } else if (verifyPublisherBootstrap && offlineContent) {
+    checks.publisherFirstLaunch = 'deferred-to-campus-network'
   }
   await writeJSON(join(gui, 'acceptance-checks.json'), checks)
   return checks

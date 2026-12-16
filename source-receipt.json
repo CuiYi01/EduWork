@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-15T08:10:23.011Z",
-  "fileSetSHA256": "1a6625523f1e9f8e1b65fd2f46560dc7c722b48f7f4c041b1307ae4c0b622db4",
+  "createdAt": "2026-12-16T02:25:55.873Z",
+  "fileSetSHA256": "678646084fab3a9fd0dc111ed191c8b3cdca5bcc2520fe0c8be19aed97822459",
   "files": [
     {
       "path": ".gitattributes",
@@ -24957,7 +24957,7 @@
     },
     {
       "path": "scripts/lib/windows-stages.mjs",
-      "sha256": "174509284a2ba86e4ba06f0e74f51ae60cba1c4f3c7bdd6835dd0b0bf551e97d"
+      "sha256": "d02ee0cd4653fd71c33d1240a98198ae3d6762020d22e6339ccf5909a6ab66bd"
     },
     {
       "path": "scripts/lib/zip-entry.mjs",
