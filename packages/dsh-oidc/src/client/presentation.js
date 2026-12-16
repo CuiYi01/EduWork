@@ -10,8 +10,13 @@ export function accountOrganization(profile) {
   return cleanText(profile?.brand?.organizationName) || cleanText(profile?.organization)
 }
 
-export function accountStatusLine(profile, statusLabel, userName = '') {
-  const organization = accountOrganization(profile)
+// Per-user affiliation from OIDC UserInfo (CAS OrgName). Empty when unknown.
+export function accountAffiliation(status) {
+  return cleanText(status?.affiliation)
+}
+
+export function accountStatusLine(profile, statusLabel, userName = '', affiliation = '') {
+  const organization = cleanText(affiliation) || accountOrganization(profile)
   const label = cleanText(statusLabel)
   return userName && organization ? `${organization} · ${label}` : label
 }

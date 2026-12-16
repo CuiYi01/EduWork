@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T02:25:55.873Z",
-  "fileSetSHA256": "678646084fab3a9fd0dc111ed191c8b3cdca5bcc2520fe0c8be19aed97822459",
+  "createdAt": "2026-12-16T03:15:13.577Z",
+  "fileSetSHA256": "c489fffb9b400dd42ebbc4d02fe0fd71048981214b87080b55b3d87c7c5a6a04",
   "files": [
     {
       "path": ".gitattributes",
@@ -7297,7 +7297,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/client/account-menu.ts",
-      "sha256": "f180093a2846b3e48d3599c87e1f2ca70fbe3b57885159bde9cdb789e86f3c18"
+      "sha256": "1a4bd22f16e21ef7e434ec781b0132a6c92ef718bd01088559f807f131736ab8"
     },
     {
       "path": "packages/dsh-oidc/src/client/account-state.js",
@@ -7305,7 +7305,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/client/index.ts",
-      "sha256": "f7c157bf95d131b536b2f4a990dd489a4c78409c9ddb68b178a5d84c7ef63025"
+      "sha256": "b677cf78938fab18cf07a893330403666467c6e338e5f8c9a77f9835a6336d9b"
     },
     {
       "path": "packages/dsh-oidc/src/client/locale.ts",
@@ -7321,7 +7321,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/client/presentation.js",
-      "sha256": "e770cd1db591f489c925ec9e4bf579826aed2b9028286f565944378db45ee0a5"
+      "sha256": "7b159c4aba384a28db9b35b65060e1e166862bcd5f7fb36851573b2ccfbad40b"
     },
     {
       "path": "packages/dsh-oidc/src/client/remote.ts",

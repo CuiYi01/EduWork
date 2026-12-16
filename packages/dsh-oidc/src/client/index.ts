@@ -1,7 +1,7 @@
 import { NS, dictionaries } from './locale.js'
 import React, { useEffect, useState } from 'react'
 import oidcRemote from './remote.js'
-import { accountOrganization, accountStatusLine, accountUserName } from './presentation.js'
+import { accountAffiliation, accountOrganization, accountStatusLine, accountUserName } from './presentation.js'
 import { ManagedProviderCard } from './managed-provider.js'
 import { useSignIn } from './use-sign-in.js'
 import { useAccountStatus } from './use-account-status.js'
@@ -98,7 +98,7 @@ function EnterpriseAccountCard({ t, service, configuration }: any) {
         h(ProductMark, { profile, size: 36 }),
         h('div', null,
           h('strong', { style: { display: 'block', fontSize: 14 } }, userName || profile.displayName),
-          h('span', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } }, accountStatusLine(profile, stateLabel, userName)))),
+          h('span', { style: { color: 'var(--dsw-alias-label-secondary)', fontSize: 12 } }, accountStatusLine(profile, stateLabel, userName, accountAffiliation(account.status))))),
       configuration.profiles.length > 1 && h('select', { value: profile.id, onChange: (event: any) => setProfileID(event.currentTarget.value), style: button },
         ...configuration.profiles.map((candidate: any) => h('option', { key: candidate.id, value: candidate.id }, candidate.displayName)))),
     h('p', { style: { margin: '12px 0 0', color: 'var(--dsw-alias-label-secondary)', fontSize: 12, lineHeight: 1.6 } },
@@ -159,7 +159,7 @@ function FooterAccount({ t, service, configuration, renderSlot, wide = true }: a
     h(ProductMark, { profile, size: 28 }),
     wide && h('div', { style: { minWidth: 0 } },
       h('div', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, fontWeight: 600 } }, userName || accountOrganization(profile)),
-      h('div', { style: { fontSize: 10, color: 'var(--dsw-alias-label-tertiary)' } }, accountStatusLine(profile, statusLabel, userName)))))
+      h('div', { style: { fontSize: 10, color: 'var(--dsw-alias-label-tertiary)' } }, accountStatusLine(profile, statusLabel, userName, accountAffiliation(status))))))
   return h('div', { style: { display: 'flex', flexDirection: 'column', width: wide ? '100%' : 36, minWidth: 0 } },
     account,
     typeof renderSlot === 'function' ? renderSlot('oidc.account.footer.details', { profile, status, service, wide }, { fallback: null }) : null)
