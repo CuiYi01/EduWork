@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T07:25:49.408Z",
-  "fileSetSHA256": "c60b32dbedd2b67e3bf48c4390972c59c584cc5ed09f3c1348754ba603858e8f",
+  "createdAt": "2026-12-16T08:10:03.699Z",
+  "fileSetSHA256": "0fb26c524fff8abb527406e33905b247e027b790e9a4c83d3de563077f25cc18",
   "files": [
     {
       "path": ".gitattributes",
@@ -1781,7 +1781,7 @@
     },
     {
       "path": "dsh-host/configuration-plugin-options.mjs",
-      "sha256": "42d72b57e9c43485204273c014487d5d30f23e170b78028de15a62320abebcc7"
+      "sha256": "deba06e9335f38c7f01e48501bf6197feac0022aca863ca8a7af36ac52404e76"
     },
     {
       "path": "dsh-host/configuration-reference.mjs",
@@ -2241,11 +2241,11 @@
     },
     {
       "path": "dsh-plugins/brand-settings-native/lib/core.js",
-      "sha256": "d9ff65fc45055df2e0460c341dc1ef6ba3241e23ba8cc2e0731b7176ca67fe2e"
+      "sha256": "0d94bad439f82f6e210f18922e2716eca812a8b989439e60e06c98dc48efbeeb"
     },
     {
       "path": "dsh-plugins/brand-settings-native/lib/index.js",
-      "sha256": "841e3062194897351a3038deac6e5f750af2bd449805fd7bfaa8fe7c43cbd92c"
+      "sha256": "15159c3c9c277b6d82a8e1373952015764bccd3ef1b7dea0de4aad3211fbc6f2"
     },
     {
       "path": "dsh-plugins/brand-settings-native/lib/layout-policy.js",

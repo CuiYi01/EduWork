@@ -23,9 +23,10 @@ export const SettingsSchema = z.object({
     styleLabels: z.object({
       dsh: z.string().default('蓝色'),
       'ecnu-liwa': z.string().default('红色'),
+      'cppu-navy': z.string().default('藏蓝'),
     }).default({}),
   }).default({}),
-  visualStyle: z.union(VISUAL_STYLES).default('ecnu-liwa'),
+  visualStyle: z.union(VISUAL_STYLES).default('cppu-navy'),
   enabledOptionalPresets: z.array(z.union(['minimal', 'cordis'])).default([]),
   detailsPanelWidth: z.number()
     .step(1)

@@ -57,7 +57,7 @@ export const pluginConfigurationFields = {
     enabledOptionalPresets: ['默认启用的可选 Agent 预设：minimal、cordis；个人偏好优先。', [], true],
     manageOptionalPresets: ['同步可选 Agent 预设；发行默认 true。', true, true],
     upstreamWelcomeNoticeVersion: ['已阅读的上游说明版本，由发行包提供；通常不修改。', '2026-08-13.1'],
-    'product.styleLabels': ['可选配色名称；产品名称和 Logo 请修改顶层 product。', { dsh: '蓝色', 'ecnu-liwa': '红色' }],
+    'product.styleLabels': ['可选配色名称；产品名称和 Logo 请修改顶层 product。', { dsh: '蓝色', 'ecnu-liwa': '红色', 'cppu-navy': '藏蓝' }],
   }),
   ...group('eduwork-skill-settings', {
     disabled: ['默认禁用的 Skill 名称数组；个人设置优先。', [], true],
