@@ -1,7 +1,7 @@
-export const VISUAL_STYLES = Object.freeze(['dsh', 'ecnu-liwa'])
+export const VISUAL_STYLES = Object.freeze(['dsh', 'ecnu-liwa', 'cppu-navy'])
 
 export function normalizeVisualStyle(value) {
-  return VISUAL_STYLES.includes(value) ? value : 'ecnu-liwa'
+  return VISUAL_STYLES.includes(value) ? value : 'dsh'
 }
 
 const pair = (light, dark) => Object.freeze({ light, dark })
@@ -50,8 +50,49 @@ export const ECNU_LIWA_TOKENS = Object.freeze({
   '--dsw-specific-sidebar-nav-item-hover': pair('#f8eeea', '#35272a')
 })
 
+
+// CPPU · 藏蓝：藏蓝主色 + 米白暖灰底色（与 ECNU 红主题同构的整套 alias token）。
+export const CPPU_NAVY_TOKENS = Object.freeze({
+  '--dsw-alias-bg-base': pair('#f9f8f4', '#14181f'),
+  '--dsw-alias-bg-layer-1': pair('#fffefa', '#1b2129'),
+  '--dsw-alias-bg-layer-2': pair('#f3f1ea', '#232b35'),
+  '--dsw-alias-bg-layer-3': pair('#eae7dd', '#2b3541'),
+  '--dsw-alias-bg-module-platform': pair('#f3f1ea', '#232b35'),
+  '--dsw-alias-bg-overlay': pair('#fffefa', '#212932'),
+  '--dsw-alias-border-l1': pair('#e9e5d9', '#3b4754'),
+  '--dsw-alias-border-l2': pair('#ddd8c9', '#4a5868'),
+  '--dsw-alias-border-l3': pair('#c8c2ae', '#5d6d7f'),
+  '--dsw-alias-brand-primary': pair('#1c3f70', '#8fb3e0'),
+  '--dsw-alias-brand-primary-new-colorprimary-new-color': pair('#1c3f70', '#8fb3e0'),
+  '--dsw-alias-brand-primary-invert': pair('#ffffff', '#131820'),
+  '--dsw-alias-brand-text': pair('#1b3f72', '#9dbde6'),
+  '--dsw-alias-button-info-fill': pair('#244a7d', '#85a9d8'),
+  '--dsw-alias-button-info-hover': pair('#1a3860', '#a6c4ea'),
+  '--dsw-alias-button-primary-fill': pair('#1c3f70', '#4a7ab0'),
+  '--dsw-alias-button-primary-hover': pair('#15325a', '#6f9fd0'),
+  '--dsw-alias-button-primary-dimmed': pair('#b8c6da', '#3c5876'),
+  '--dsw-alias-interactive-bg-active': pair('#e3e9f2', '#2c3c50'),
+  '--dsw-alias-interactive-bg-hover': pair('#eef1f6', '#232f3e'),
+  '--dsw-alias-interactive-bg-hover-accent': pair('#e9eef6', '#2f3f53'),
+  '--dsw-alias-label-primary': pair('#1b2430', '#eef1f5'),
+  '--dsw-alias-label-primary-bluish': pair('#1b3f72', '#9dbde6'),
+  '--dsw-alias-label-secondary': pair('#5b6572', '#b5bfcc'),
+  '--dsw-alias-label-tertiary': pair('#8a93a0', '#8d98a8'),
+  '--dsw-alias-state-business-primary': pair('#1b4a82', '#8fb3e0'),
+  '--dsw-alias-state-business-tertiary': pair('#e4ebf5', '#2b3b4f'),
+  '--dsw-alias-markdown-code-block': pair('#f1efe8', '#1d242e'),
+  '--dsw-alias-markdown-inline-code': pair('#e9e7de', '#2c3642'),
+  '--dsw-specific-sidebar-fill': pair('#f1efe7', '#191f28'),
+  '--dsw-specific-bubble': pair('#e9eef6', '#25344a'),
+  '--dsw-specific-bubble-highlight': pair('#d9e3f1', '#34496a'),
+  '--dsw-specific-sidebar-nav-item-active-accent': pair('#e0e8f3', '#2c3e55'),
+  '--dsw-specific-sidebar-nav-item-active': pair('#e7edf5', '#263548'),
+  '--dsw-specific-sidebar-nav-item-hover': pair('#eff2f7', '#202b38')
+})
+
 export function tokensForVisualStyle(value) {
-  return normalizeVisualStyle(value) === 'ecnu-liwa' ? ECNU_LIWA_TOKENS : null
+  const style = normalizeVisualStyle(value)
+  return style === 'ecnu-liwa' ? ECNU_LIWA_TOKENS : style === 'cppu-navy' ? CPPU_NAVY_TOKENS : null
 }
 
 // Neutral public exports. null means use the official DSH blue tokens; no

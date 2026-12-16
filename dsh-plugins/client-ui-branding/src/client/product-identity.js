@@ -21,7 +21,8 @@ export function installProductIdentity(scope, doc = document, Observer = Mutatio
     const snapshot = scope.getSnapshot()
     const identity = productIdentity(snapshot)
     updateTitle(identity.name)
-    const color = normalizeVisualStyle(snapshot.value?.visualStyle) === 'ecnu-liwa' ? '#9f2636' : '#2575ff'
+    const style = normalizeVisualStyle(snapshot.value?.visualStyle)
+    const color = style === 'ecnu-liwa' ? '#9f2636' : style === 'cppu-navy' ? '#1c3f70' : '#2575ff'
     icon.href = identity.logoUrl || `data:image/svg+xml,${encodeURIComponent(genericMarkSVG(color))}`
     if (identity.logoUrl) icon.removeAttribute('type')
     else icon.type = 'image/svg+xml'

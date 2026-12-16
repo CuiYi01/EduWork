@@ -52,7 +52,7 @@ export const pluginConfigurationFields = {
     subagentProvider: ['寻找出版商 PDF 链接时使用的子代理执行器；须支持结构化输出和工具过滤。', 'spawn', true],
   }),
   ...group('eduwork-brand-settings', {
-    visualStyle: ['默认配色：ecnu-liwa 红色、dsh 蓝色；设置中保存的个人偏好优先。', 'ecnu-liwa', true],
+    visualStyle: ['默认配色：ecnu-liwa 红色、dsh 蓝色、cppu-navy 藏蓝；设置中保存的个人偏好优先。', 'ecnu-liwa', true],
     detailsPanelWidth: ['右侧面板默认宽度，300–1600 像素；个人偏好优先。', 360, true],
     enabledOptionalPresets: ['默认启用的可选 Agent 预设：minimal、cordis；个人偏好优先。', [], true],
     manageOptionalPresets: ['同步可选 Agent 预设；发行默认 true。', true, true],

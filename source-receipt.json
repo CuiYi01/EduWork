@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T05:53:06.288Z",
-  "fileSetSHA256": "f4b911daa9a10958b857af62617221c02f1c069d7251a7f32ae9756748f30ed1",
+  "createdAt": "2026-12-16T07:25:49.408Z",
+  "fileSetSHA256": "c60b32dbedd2b67e3bf48c4390972c59c584cc5ed09f3c1348754ba603858e8f",
   "files": [
     {
       "path": ".gitattributes",
@@ -1781,7 +1781,7 @@
     },
     {
       "path": "dsh-host/configuration-plugin-options.mjs",
-      "sha256": "15a301502c9506680b0bda6a38d670c99a6af997e75296b5b4f16d215a324587"
+      "sha256": "42d72b57e9c43485204273c014487d5d30f23e170b78028de15a62320abebcc7"
     },
     {
       "path": "dsh-host/configuration-reference.mjs",
@@ -2749,11 +2749,11 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/index.ts",
-      "sha256": "d40e0b5fb47bf93b5f30f1b7c9827a1efdf45270993db1593ff49ffbe98cea4b"
+      "sha256": "83449996b5c7abee2918d6513935e4a97654015919a55a98996a7c0fcdbf7c65"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/product-identity.js",
-      "sha256": "5b8618c2020c7d24b276735a3ece9b3beb9243fc74c5617b61a798fe97bb05da"
+      "sha256": "b290421ad2ad71090196ccb8a348756fb733a8520e245aa2dc839192a4a063b1"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/settings-icon-shapes.js",
@@ -2769,7 +2769,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/identity.js",
-      "sha256": "756bf78d07314eec4ebaa3eecc738eea6f927aecfa050e94863630fe7d7706dd"
+      "sha256": "b2b5074972ac0ccadfd04f4a12b389ccc616162ec9b0109c41f68e0be28ccc1e"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/index.js",
@@ -2777,7 +2777,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/theme.js",
-      "sha256": "10e9a5eff9446419e06e517999c2487c2dc639b199538eb8d47d70c1a1bbd638"
+      "sha256": "8636a5a4fb239443229442a6d9370606942ab5ad6b5464f336a3b7adbff97112"
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/desktop-actions.test.mjs",
@@ -24697,7 +24697,7 @@
     },
     {
       "path": "scripts/build-pinned-dsh-plugin-clients.mjs",
-      "sha256": "87a6f73c1cdea386d6b54d35924221311f0c387f104c2b94faf01e546025c0d6"
+      "sha256": "a40daab535e0137c38433c3bc9bf6fd2e1d9e1de8563863f0dd1b3a0907ae116"
     },
     {
       "path": "scripts/build-pipeline-diagram.mjs",

@@ -175,6 +175,61 @@ for (const [folder, upstream] of [
     replaceOnce('"hero.headline": "Into the Unknown"', '"hero.headline": "What shall we accomplish today?"')
     replaceOnce('"hero.preview": "预览版"', '"hero.preview": ' + JSON.stringify(badge.zh))
     replaceOnce('"hero.preview": "Preview"', '"hero.preview": ' + JSON.stringify(badge.en))
+    // JDwork: hero greeting with time of day + the signed-in CAS name.
+    const heroStore = `const __jdworkHeroNameState = { name: "" };
+const __jdworkHeroListeners = new Set();
+function __jdworkSetHeroName(value) {
+  const next = typeof value === "string" ? value.trim() : "";
+  if (next === __jdworkHeroNameState.name) return;
+  __jdworkHeroNameState.name = next;
+  for (const listener of [...__jdworkHeroListeners]) { try { listener(); } catch (error) {} }
+}
+function __jdworkSubscribeHeroName(listener) {
+  __jdworkHeroListeners.add(listener);
+  return () => { __jdworkHeroListeners.delete(listener); };
+}
+function __jdworkHeroNameSnapshot() { return __jdworkHeroNameState.name; }
+function __jdworkHeroHeadline(t, name) {
+  const headline = t("hero.headline");
+  if (!name) return headline;
+  const hour = new Date().getHours();
+  if (headline.indexOf("今天") >= 0) {
+    const part = hour >= 5 && hour < 12 ? "上午好" : hour >= 12 && hour < 18 ? "下午好" : "晚上好";
+    return part + "，" + name + "！" + headline;
+  }
+  const part = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+  return part + ", " + name + "! " + headline;
+}
+  `;
+    replaceOnce('function HeroShell({ t: t2, renderSlot, children }) {', heroStore + 'function HeroShell({ t: t2, renderSlot, children }) {')
+    replaceOnce('const [hovering, setHovering] = (0, react.useState)(false);', 'const [hovering, setHovering] = (0, react.useState)(false);\n    const heroName = (0, react.useSyncExternalStore)(__jdworkSubscribeHeroName, __jdworkHeroNameSnapshot, __jdworkHeroNameSnapshot);')
+    replaceOnce('(0, react_jsx_runtime.jsx)("span", { children: t2("hero.headline") })', '(0, react_jsx_runtime.jsx)("span", { children: __jdworkHeroHeadline(t2, heroName) })')
+    const heroFetch = `    ctx.inject(["remote.oidcAccounts"], (greetingCtx) => {
+      const accounts = greetingCtx.remote.oidcAccounts;
+      let cancelled = false;
+      const refresh = async () => {
+        try {
+          const configuration = await accounts.configuration();
+          const value = configuration && configuration.ok === true ? configuration.value : configuration;
+          const profiles = value && Array.isArray(value.profiles) ? value.profiles : [];
+          let name = "";
+          for (const profile of profiles) {
+            try {
+              const result = await accounts.status(profile.id);
+              const status = result && result.ok === true ? result.value : result;
+              const candidate = status && typeof status.userName === "string" ? status.userName.trim() : "";
+              if (candidate) { name = candidate; break; }
+            } catch (error) {}
+          }
+          if (!cancelled) __jdworkSetHeroName(name);
+        } catch (error) {}
+      };
+      const timer = setInterval(() => { void refresh(); }, 4000);
+      void refresh();
+      greetingCtx.effect(() => () => { cancelled = true; clearInterval(timer); }, "jdwork: hero greeting name");
+    });
+`;
+    replaceOnce('const t2 = ctx.locale.bind(NS);\n    const conversationStore = createConversationStore();', 'const t2 = ctx.locale.bind(NS);\n' + heroFetch + '    const conversationStore = createConversationStore();')
   }
   if (upstream === 'ui-skill') {
     replaceOnce('ctx.on("connection/reset", clearAll);', 'ctx.on("connection/reset", clearAll);\nctx.remote.$on("settings/document-updated", clearAll);')

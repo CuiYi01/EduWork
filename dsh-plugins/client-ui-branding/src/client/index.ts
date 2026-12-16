@@ -13,12 +13,14 @@ const TOKEN_SOURCE = '@chatecnu-work/dsh-client-ui-branding'
 const choices = Object.freeze([
   { id: 'dsh', description: '清爽的蓝灰视觉。', colors: ['#f6f8fb', '#4d6bfe'] },
   { id: 'ecnu-liwa', description: '白底、枣红与暖灰视觉。', colors: ['#fffaf7', '#9f2636'] },
+  { id: 'cppu-navy', description: '藏蓝、米白与暖灰视觉。', colors: ['#f9f8f4', '#1c3f70'] },
 ])
 
 function ProductMark({ size = 22, className, service }) {
   const snapshot = useBrandSnapshot(service)
   const { logoUrl } = productIdentity(snapshot)
-  const color = normalizeVisualStyle(snapshot.value?.visualStyle) === 'ecnu-liwa' ? '#9f2636' : '#2575ff'
+  const style = normalizeVisualStyle(snapshot.value?.visualStyle)
+  const color = style === 'ecnu-liwa' ? '#9f2636' : style === 'cppu-navy' ? '#1c3f70' : '#2575ff'
   return h('img', {
     width: size, height: size, className, alt: '', 'aria-hidden': true,
     src: logoUrl || `data:image/svg+xml,${encodeURIComponent(genericMarkSVG(color))}`,
@@ -44,7 +46,7 @@ function VisualStyleRow({ service }) {
   const { styleLabels } = productIdentity(snapshot)
   return h('section', { style: { padding: '16px 0', borderBottom: '1px solid var(--dsw-alias-border-l2)' } },
     h('div', { style: { marginBottom: 8, color: 'var(--dsw-alias-label-primary)', fontSize: 14 } }, '配色'),
-    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(180px, 1fr))', gap: 8 } },
+    h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 } },
       ...choices.map(choice => h('button', {
         key: choice.id,
         type: 'button',
@@ -103,7 +105,7 @@ export function apply(ctx) {
     clearTokens = () => {}
     const visualStyle = normalizeVisualStyle(scope.getSnapshot().value?.visualStyle)
     if (scope.getSnapshot().status !== 'loading') document.documentElement.dataset.chatecnuVisualStyle = visualStyle
-    const logoAccent = visualStyle === 'ecnu-liwa' ? '#9f2636' : '#2575ff'
+    const logoAccent = visualStyle === 'ecnu-liwa' ? '#9f2636' : visualStyle === 'cppu-navy' ? '#1c3f70' : '#2575ff'
     document.documentElement.style.setProperty('--chatecnu-logo-accent', logoAccent)
     const tokens = tokensForVisualStyle(visualStyle)
     if (tokens !== null) clearTokens = ctx.theme.overrideTokens(TOKEN_SOURCE, tokens)
