@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T08:10:03.699Z",
-  "fileSetSHA256": "0fb26c524fff8abb527406e33905b247e027b790e9a4c83d3de563077f25cc18",
+  "createdAt": "2026-12-16T08:29:56.931Z",
+  "fileSetSHA256": "de3f88fcb0aa20a81455fe30d0fef68dd287b85d96b17b0d1b736f2e167d6225",
   "files": [
     {
       "path": ".gitattributes",
@@ -24697,7 +24697,7 @@
     },
     {
       "path": "scripts/build-pinned-dsh-plugin-clients.mjs",
-      "sha256": "a40daab535e0137c38433c3bc9bf6fd2e1d9e1de8563863f0dd1b3a0907ae116"
+      "sha256": "87a6f73c1cdea386d6b54d35924221311f0c387f104c2b94faf01e546025c0d6"
     },
     {
       "path": "scripts/build-pipeline-diagram.mjs",
