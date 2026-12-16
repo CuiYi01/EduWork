@@ -38,7 +38,9 @@ export function previousStableArchives(releases, { product, version, platform })
 export async function deltaBaseArchives(directory, version, archivePlatform = '') {
   if (!directory) return []
   const bases = (await readdir(directory)).filter(file => file.endsWith('.zip')).sort().map(file => join(fullPath(directory), file))
-  if (bases.length && desktopVersion(version).prerelease) throw new Error('Delta updates are generated for stable releases only')
+  // JDwork: explicit local delta baselines are also allowed for development builds.
+  // The GitHub-releases helper above still selects only stable archives.
+  if (bases.length && desktopVersion(version).prerelease && process.env.JDWORK_ALLOW_DEV_DELTA !== '1') throw new Error('Delta updates are generated for stable releases only')
   if (archivePlatform && bases.some(file => !file.endsWith(`-${archivePlatform}-electron.zip`))) throw new Error('Delta directory contains another architecture')
   return bases
 }

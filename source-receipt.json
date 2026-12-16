@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-16T03:15:13.577Z",
-  "fileSetSHA256": "c489fffb9b400dd42ebbc4d02fe0fd71048981214b87080b55b3d87c7c5a6a04",
+  "createdAt": "2026-12-16T05:53:06.288Z",
+  "fileSetSHA256": "f4b911daa9a10958b857af62617221c02f1c069d7251a7f32ae9756748f30ed1",
   "files": [
     {
       "path": ".gitattributes",
@@ -25441,7 +25441,7 @@
     },
     {
       "path": "scripts/update-delta-bases.mjs",
-      "sha256": "6ba1be0ad43646cdab8304b117415c8981f9aa498fb0e3cbdcabb4150b180c0b"
+      "sha256": "74ca0892bc91d856c89d4c85a444f2bce56e88fe5f2e6cf6d81bdf9c080ca6a4"
     },
     {
       "path": "scripts/validate-distribution-config.mjs",
