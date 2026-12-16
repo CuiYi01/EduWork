@@ -199,7 +199,7 @@ export function apply(ctx) {
 
   // JDwork: 今日积分 / 用量（host 侧 cppu-quota settings 命名空间，cppu-data-query 插件定时写入）
   try {
-    const quotaScope = ctx.configForms.get('cppu-quota')
+    const quotaScope = ctx.configForms.get('cppu-data-query')
     ctx.slots.inject('oidc.account.menu.details', () => ctx.slots.register({
       name: 'oidc.account.menu.details', id: 'cppu-quota', order: 20,
       inject: () => ({ service: quotaScope }),
