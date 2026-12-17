@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T00:07:48.293Z",
-  "fileSetSHA256": "52a5ae302bb26250952636a7ad37c949cf50fce4c6206ecb11276ed4a5160d7f",
+  "createdAt": "2026-12-17T10:50:34.609Z",
+  "fileSetSHA256": "a1952cd77bc6a28816b5cb1157eaf504aee83a86ea18c431829e64bacf3511d2",
   "files": [
     {
       "path": ".gitattributes",
@@ -2777,7 +2777,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/theme.js",
-      "sha256": "8636a5a4fb239443229442a6d9370606942ab5ad6b5464f336a3b7adbff97112"
+      "sha256": "e4609f378af8027bc63e7f5f5eec98ea20988ebb5db53f19b3aec5a6af3600f7"
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/desktop-actions.test.mjs",
@@ -24641,11 +24641,11 @@
     },
     {
       "path": "README_EN.md",
-      "sha256": "94746c483931b3df4d2d2df505d4806069ce7815705dcbd22331741f6a98019a"
+      "sha256": "a20252b4a9a0f1842356d461e605055c83d62c2188dae992500c25a1422fea55"
     },
     {
       "path": "README.md",
-      "sha256": "9a1a6eb6f7f5d8562dc26c3c9906f78a7ef5f9333366f0116226500c70f9a20f"
+      "sha256": "6fd25f151d1d6cb31e2eeb900ddd1c58fcca3e21cc9077590663e35edba779f5"
     },
     {
       "path": "RELEASE-CHECKLIST_EN.md",
