@@ -28,6 +28,18 @@ function ProductMark({ size = 22, className, service }) {
   })
 }
 
+// JDwork: 左上角（侧栏）用公版图标（纯 SVG，颜色跟随主题色），不用白底校徽；hero / 关于页仍用 logoFile。
+function GenericProductMark({ size = 22, className, service }) {
+  const snapshot = useBrandSnapshot(service)
+  const style = normalizeVisualStyle(snapshot.value?.visualStyle)
+  const color = style === 'ecnu-liwa' ? '#9f2636' : style === 'cppu-navy' ? '#1c3f70' : '#2575ff'
+  return h('img', {
+    width: size, height: size, className, alt: '', 'aria-hidden': true,
+    src: `data:image/svg+xml,${encodeURIComponent(genericMarkSVG(color))}`,
+    style: { objectFit: 'contain', flexShrink: 0 },
+  })
+}
+
 function useBrandSnapshot(service) {
   return useSyncExternalStore(
     listener => service.subscribe(listener),
@@ -187,7 +199,7 @@ export function apply(ctx) {
   ctx.slots.inject('sidebar.brand.mark', () =>
     ctx.slots.inject('sidebar.brand.name', () =>
       ctx.slots.inject('conversation.hero.brand.mark', function* () {
-        yield ctx.slots.register({ name: 'sidebar.brand.mark', inject: () => ({ service: scope }) }, ProductMark)
+        yield ctx.slots.register({ name: 'sidebar.brand.mark', inject: () => ({ service: scope }) }, GenericProductMark)
         yield ctx.slots.register({ name: 'sidebar.brand.name', inject: () => ({ service: scope }) }, ProductBrandName)
         yield ctx.slots.register({ name: 'conversation.hero.brand.mark', inject: () => ({ service: scope }) }, ProductMark)
       })))
