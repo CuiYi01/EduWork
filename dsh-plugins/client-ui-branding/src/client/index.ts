@@ -194,14 +194,14 @@ export function apply(ctx) {
 
   ctx.slots.inject('settings.about.brand', () => ctx.slots.register({
     name: 'settings.about.brand', inject: () => ({ service: scope }),
-  }, ProductMark))
+  }, GenericProductMark))
 
   ctx.slots.inject('sidebar.brand.mark', () =>
     ctx.slots.inject('sidebar.brand.name', () =>
       ctx.slots.inject('conversation.hero.brand.mark', function* () {
         yield ctx.slots.register({ name: 'sidebar.brand.mark', inject: () => ({ service: scope }) }, GenericProductMark)
         yield ctx.slots.register({ name: 'sidebar.brand.name', inject: () => ({ service: scope }) }, ProductBrandName)
-        yield ctx.slots.register({ name: 'conversation.hero.brand.mark', inject: () => ({ service: scope }) }, ProductMark)
+        yield ctx.slots.register({ name: 'conversation.hero.brand.mark', inject: () => ({ service: scope }) }, GenericProductMark)
       })))
 
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
