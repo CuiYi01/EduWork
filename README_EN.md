@@ -16,6 +16,8 @@
 
 </div>
 
+> **This is the CPPU fork of EduWork**, carrying only a small set of school-specific changes (`jdwork → JDwork` name mapping, the `cppu-navy` theme, a CI offline acceptance switch and a development delta-update switch). The school edition (JDwork AI 工作台) lives at [liuran1199/cppu-eduwork](https://github.com/liuran1199/cppu-eduwork).
+
 EduWork builds on [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness), combining plugins, skills and a desktop environment for teaching, research and office work. Chat, create and learn with local materials, using your own model service or a compatible school or organization account.
 
 **The public edition disables DSH's extra session-log uploads, product interaction and device analytics, plugin inventory reports, and official session-feedback uploads.** Normal model and tool calls still send task data to the services you choose. See [data and privacy](#data-and-privacy).

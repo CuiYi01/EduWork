@@ -16,6 +16,8 @@
 
 </div>
 
+> **本仓库是CPPU的 EduWork fork**，仅做少量学校定制（`jdwork → JDwork` 名称映射、藏蓝主题 `cppu-navy`、CI 离线验收开关、开发版 delta 增量开关等）。学校发行版（JDwork AI 工作台）见 [liuran1199/cppu-eduwork](https://github.com/liuran1199/cppu-eduwork)。
+
 EduWork 基于 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness)，为教学、科研与办公组合插件、技能和桌面运行环境。围绕本机资料开展对话、创作和学习，可以连接个人模型服务，也可以使用兼容的学校或企业账号登录。
 
 **公版已关闭 DSH 的额外会话日志、产品操作与设备埋点、插件清单及官方会话反馈上传。** 正常模型与工具调用仍会向所选服务发送任务所需内容，详见[数据与隐私](#数据与隐私)。
