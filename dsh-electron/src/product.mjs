@@ -571,7 +571,7 @@ async function prepareDesktop() {
     changed: status => { taskbar.update(status); refreshTray(); desktopPet.update(taskNotifications) } })
   // The pet page comes from the product's pet plugin; it never loads from a user plugin directory.
   let activation
-  desktopPet = createDesktopPet({ packageRoot: join(paths.product, 'd/node_modules/@eduwork/dsh-desktop-pet'),
+  desktopPet = createDesktopPet({ packageRoot: join(paths.product, 'd/node_modules/@cppu/dsh-desktop-pet'),
     preload: fileURLToPath(new URL('./preload-pet.cjs', import.meta.url)), stateFile: join(paths.userData, 'desktop-pet.json'),
     locale: app.getLocale().toLowerCase().startsWith('zh') ? 'zh-CN' : 'en',
     // electron#53889: clicking a panel activates the app on macOS 27 with Electron 44.

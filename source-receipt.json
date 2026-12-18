@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-17T10:50:34.609Z",
-  "fileSetSHA256": "a1952cd77bc6a28816b5cb1157eaf504aee83a86ea18c431829e64bacf3511d2",
+  "createdAt": "2026-12-18T05:08:01.445Z",
+  "fileSetSHA256": "d35c58a077285d53d32452ab5066efc2b65f318c2ebde2be9f64c2916b3ce33e",
   "files": [
     {
       "path": ".gitattributes",
@@ -1329,7 +1329,7 @@
     },
     {
       "path": "dsh-electron/src/product.mjs",
-      "sha256": "594f05965afa48061032fec58b0de4aa999a9f8a6631866c4c775e3862db81f4"
+      "sha256": "407e359fc650f51a61ebd87e46401291b30ec914525cdc45a9db26939fd7c460"
     },
     {
       "path": "dsh-electron/src/runtime-access.mjs",
