@@ -11,7 +11,7 @@ test('official navigation restores the product title and preserves session names
 })
 
 test('new public profiles have a neutral identity without institution configuration', () => {
-  assert.deepEqual(productIdentity(), { name: 'EduWork', logoUrl: '', styleLabels: { dsh: '蓝色', 'ecnu-liwa': '红色' } })
+  assert.deepEqual(productIdentity(), { name: 'EduWork', logoUrl: '', styleLabels: { dsh: '蓝色', 'ecnu-liwa': '红色', 'cppu-navy': '藏蓝', 'cppu-pine': '松青', 'cppu-osmanthus': '桂金', 'cppu-wisteria': '紫藤', 'cppu-maple': '丹枫' } })
 })
 
 test('edition identity comes from composition while historical user branding cannot replace it', () => {
@@ -21,7 +21,7 @@ test('edition identity comes from composition while historical user branding can
     user: { product: { name: 'Old product' } },
   }
   assert.deepEqual(productIdentity(snapshot), {
-    name: 'EduWork@Example', logoUrl: '/brand/example.svg', styleLabels: { dsh: '蓝色', 'ecnu-liwa': '学校红' },
+    name: 'EduWork@Example', logoUrl: '/brand/example.svg', styleLabels: { dsh: '蓝色', 'ecnu-liwa': '学校红', 'cppu-navy': '藏蓝', 'cppu-pine': '松青', 'cppu-osmanthus': '桂金', 'cppu-wisteria': '紫藤', 'cppu-maple': '丹枫' },
   })
   assert.equal(snapshot.value.visualStyle, 'dsh')
 })

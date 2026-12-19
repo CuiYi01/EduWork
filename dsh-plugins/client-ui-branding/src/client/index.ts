@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from 'react'
-import { normalizeVisualStyle, tokensForVisualStyle } from '../theme.js'
+import { normalizeVisualStyle, tokensForVisualStyle, visualStyleAccent } from '../theme.js'
 import { genericMarkSVG, productIdentity } from '../identity.js'
 import { installProductIdentity } from './product-identity.js'
 import { bindDesktopAction, bindSettingsOpenAction } from './desktop-actions.js'
@@ -13,14 +13,18 @@ const TOKEN_SOURCE = '@chatecnu-work/dsh-client-ui-branding'
 const choices = Object.freeze([
   { id: 'dsh', description: '清爽的蓝灰视觉。', colors: ['#f6f8fb', '#4d6bfe'] },
   { id: 'ecnu-liwa', description: '白底、枣红与暖灰视觉。', colors: ['#fffaf7', '#9f2636'] },
-  { id: 'cppu-navy', description: '藏蓝、米白与暖灰视觉。', colors: ['#f9f8f4', '#1c3f70'] },
+  { id: 'cppu-navy', description: '月白底、藏蓝视觉。', colors: ['#fbfdff', '#1c3f70'] },
+  { id: 'cppu-pine', description: '松青底、松针绿视觉。', colors: ['#f8fcfa', '#176b58'] },
+  { id: 'cppu-osmanthus', description: '桂金底、暖金视觉。', colors: ['#fefbf3', '#8a5b14'] },
+  { id: 'cppu-wisteria', description: '紫藤底、紫藤色视觉。', colors: ['#fcfaff', '#5f478a'] },
+  { id: 'cppu-maple', description: '丹枫底、暖红视觉。', colors: ['#fffaf8', '#9e3c30'] },
 ])
 
 function ProductMark({ size = 22, className, service }) {
   const snapshot = useBrandSnapshot(service)
   const { logoUrl } = productIdentity(snapshot)
   const style = normalizeVisualStyle(snapshot.value?.visualStyle)
-  const color = style === 'ecnu-liwa' ? '#9f2636' : style === 'cppu-navy' ? '#1c3f70' : '#2575ff'
+  const color = visualStyleAccent(style)
   return h('img', {
     width: size, height: size, className, alt: '', 'aria-hidden': true,
     src: logoUrl || `data:image/svg+xml,${encodeURIComponent(genericMarkSVG(color))}`,
@@ -32,7 +36,7 @@ function ProductMark({ size = 22, className, service }) {
 function GenericProductMark({ size = 22, className, service }) {
   const snapshot = useBrandSnapshot(service)
   const style = normalizeVisualStyle(snapshot.value?.visualStyle)
-  const color = style === 'ecnu-liwa' ? '#9f2636' : style === 'cppu-navy' ? '#1c3f70' : '#2575ff'
+  const color = visualStyleAccent(style)
   return h('img', {
     width: size, height: size, className, alt: '', 'aria-hidden': true,
     src: `data:image/svg+xml,${encodeURIComponent(genericMarkSVG(color))}`,
@@ -178,7 +182,7 @@ export function apply(ctx) {
     clearTokens = () => {}
     const visualStyle = normalizeVisualStyle(scope.getSnapshot().value?.visualStyle)
     if (scope.getSnapshot().status !== 'loading') document.documentElement.dataset.chatecnuVisualStyle = visualStyle
-    const logoAccent = visualStyle === 'ecnu-liwa' ? '#9f2636' : visualStyle === 'cppu-navy' ? '#1c3f70' : '#2575ff'
+    const logoAccent = visualStyleAccent(visualStyle)
     document.documentElement.style.setProperty('--chatecnu-logo-accent', logoAccent)
     const tokens = tokensForVisualStyle(visualStyle)
     if (tokens !== null) clearTokens = ctx.theme.overrideTokens(TOKEN_SOURCE, tokens)

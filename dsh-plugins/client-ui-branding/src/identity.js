@@ -18,7 +18,18 @@ export function productIdentity(snapshot) {
   const candidate = typeof product.logoUrl === 'string' ? product.logoUrl.trim() : ''
   const logoUrl = /^(?:https?:\/\/|\/(?!\/)|data:image\/(?:svg\+xml|png|webp|jpeg)(?:;|,))/i.test(candidate) ? candidate : ''
   const label = (key, fallback) => typeof product.styleLabels?.[key] === 'string' && product.styleLabels[key].trim() ? product.styleLabels[key].trim() : fallback
-  return { name, logoUrl, styleLabels: { dsh: label('dsh', '蓝色'), 'ecnu-liwa': label('ecnu-liwa', '红色'), 'cppu-navy': label('cppu-navy', '藏蓝') } }
+  return {
+    name, logoUrl,
+    styleLabels: {
+      dsh: label('dsh', '蓝色'),
+      'ecnu-liwa': label('ecnu-liwa', '红色'),
+      'cppu-navy': label('cppu-navy', '藏蓝'),
+      'cppu-pine': label('cppu-pine', '松青'),
+      'cppu-osmanthus': label('cppu-osmanthus', '桂金'),
+      'cppu-wisteria': label('cppu-wisteria', '紫藤'),
+      'cppu-maple': label('cppu-maple', '丹枫'),
+    },
+  }
 }
 
 export function genericMarkSVG(color) {
