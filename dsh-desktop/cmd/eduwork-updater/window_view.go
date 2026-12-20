@@ -36,7 +36,7 @@ func readInstallerIdentity(pendingPath string) installerIdentity {
 
 func installerStage(stage string) int {
 	switch stage {
-	case "replace", "runtime":
+	case "verify-package", "extract", "reuse", "verify-files", "replace", "runtime":
 		return 1
 	case "launch", "health":
 		return 2
@@ -53,6 +53,8 @@ func installerHeading(stage string) string {
 		return "正在准备更新"
 	case "extract":
 		return "正在解压更新文件"
+	case "reuse":
+		return "正在复用未变化的组件"
 	case "verify-package", "verify-files":
 		return "正在校验更新文件"
 	case "replace", "runtime":

@@ -20,7 +20,7 @@ func writeInstallerPending(t *testing.T, path, root string) {
 
 func TestInstallerStagesFollowTransactionOrder(t *testing.T) {
 	last := 0
-	for _, stage := range []string{"waiting", "verify-package", "extract", "verify-files", "replace", "runtime", "launch", "health", "cleanup", "done"} {
+	for _, stage := range []string{"waiting", "verify-package", "extract", "reuse", "verify-files", "replace", "runtime", "launch", "health", "cleanup", "done"} {
 		current := installerStage(stage)
 		if current < last {
 			t.Fatalf("stage moved backwards: %s", stage)

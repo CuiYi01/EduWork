@@ -12,9 +12,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ecnu/chatecnu-work-dsh-desktop/internal/electronaccess"
@@ -60,7 +62,24 @@ func reportApply(progress ApplyProgressFunc, stage, message string, percent int)
 	} else if percent > 100 {
 		percent = 100
 	}
+	trace("PROGRESS stage=%s percent=%d message=%s", stage, percent, message)
 	progress(ApplyProgress{Stage: stage, Message: message, Percent: percent})
+}
+
+// Lab-only instrumentation: enabled by setting EDUWORK_UPDATER_TRACE to a file
+// path in the environment that launches the updater. No production code path
+// reads or writes this file unless the variable is set explicitly.
+func trace(format string, args ...any) {
+	path := os.Getenv("EDUWORK_UPDATER_TRACE")
+	if path == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return
+	}
+	fmt.Fprintf(f, "%s %s\n", time.Now().Format("2006-01-02 15:04:05.000"), fmt.Sprintf(format, args...))
+	_ = f.Close()
 }
 
 // LaunchPendingHelper copies the currently running launcher into its private
@@ -223,6 +242,7 @@ func ApplyPendingWithProgress(pendingPath string, parentPID int, progress ApplyP
 
 func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgressFunc) error {
 	reportApply(progress, "verify-package", "正在校验更新包", 7)
+	trace("APPLY_BEGIN version=%s deltaFrom=%s installDir=%s", pending.Version, pending.DeltaFrom, pending.InstallDir)
 	if err := validatePendingPaths(stateDir, pending); err != nil {
 		return err
 	}
@@ -240,6 +260,7 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 	if err := verifyFileSHA256(pending.ZIPPath, pending.SHA256); err != nil {
 		return fmt.Errorf("verify downloaded ZIP: %w", err)
 	}
+	trace("ZIP_HASH_OK")
 	if err := os.RemoveAll(transactionDir); err != nil {
 		return fmt.Errorf("prepare update transaction: %w", err)
 	}
@@ -256,10 +277,12 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 	if err != nil {
 		return err
 	}
+	trace("STAGE_RETURNED packageRoot=%s files=%d", packageRoot, len(manifest.Files))
 	launchName, launchArgs, err := prepareReleaseLaunch(stateDir, transactionDir, pending, manifest)
 	if err != nil {
 		return err
 	}
+	trace("PREPARED_LAUNCH name=%s", launchName)
 	reportApply(progress, "replace", "正在替换程序、插件与技能", 73)
 	managedRoots, err := collectManagedRoots(pending.InstallDir, manifest)
 	if err != nil {
@@ -298,9 +321,10 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 			if err := os.MkdirAll(filepath.Dir(backup), 0o700); err != nil {
 				return rollback(err)
 			}
-			if err := os.Rename(target, backup); err != nil {
+			if err := renameWithRetry(target, backup); err != nil {
 				return rollback(fmt.Errorf("backup managed path %s: %w", name, err))
 			}
+			trace("BACKUP_OK %s", name)
 			backedUp = append(backedUp, name)
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return rollback(err)
@@ -319,19 +343,23 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 		if err := moveOrCopy(source, filepath.Join(pending.InstallDir, name)); err != nil {
 			return rollback(fmt.Errorf("install managed path %s: %w", name, err))
 		}
+		trace("INSTALL_ROOT_OK %s", name)
 	}
 	reportApply(progress, "runtime", "正在合并离线运行环境与本机数据", 84)
 	if err := mergeReleaseData(filepath.Join(packageRoot, "data"), filepath.Join(pending.InstallDir, "data")); err != nil {
 		return rollback(fmt.Errorf("merge offline runtime assets: %w", err))
 	}
+	trace("DATA_MERGED")
 	if err := mergeReleaseData(filepath.Join(packageRoot, "config"), filepath.Join(pending.InstallDir, "config")); err != nil {
 		return rollback(fmt.Errorf("preserve user configuration: %w", err))
 	}
+	trace("CONFIG_MERGED")
 	if launchName == "EduWork-Electron.exe" {
 		if err := electronaccess.Ensure(pending.InstallDir); err != nil {
 			return rollback(fmt.Errorf("prepare Electron sandbox read access: %w", err))
 		}
 	}
+	trace("ACL_ENSURED")
 	healthFile := filepath.Join(transactionDir, "health.ok")
 	_ = os.Remove(healthFile)
 	newExecutable := filepath.Join(pending.InstallDir, launchName)
@@ -343,6 +371,7 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 	if err := command.Start(); err != nil {
 		return rollback(fmt.Errorf("start updated application: %w", err))
 	}
+	trace("NEW_APP_STARTED pid=%d", command.Process.Pid)
 	reportApply(progress, "health", "正在等待新版本完成环境自检", 95)
 	if err := waitForHealth(command, healthFile, 10*time.Minute); err != nil {
 		if stopErr := stopUpdatedProcess(command); stopErr != nil {
@@ -350,6 +379,7 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 		}
 		return rollback(err)
 	}
+	trace("HEALTH_OK")
 	_ = command.Process.Release()
 	_ = os.Remove(PendingFile(stateDir))
 	_ = os.Remove(pending.ZIPPath)
@@ -366,6 +396,7 @@ func applyAndRestart(stateDir string, pending PendingUpdate, progress ApplyProgr
 	if os.RemoveAll(transactionDir) != nil {
 		_ = os.WriteFile(filepath.Join(transactionDir, committedMarker), nil, 0o600)
 	}
+	trace("CLEANUP_DONE")
 	return nil
 }
 
@@ -421,18 +452,83 @@ func stageDeltaRelease(zipPath, installDir, target string, pending PendingUpdate
 	if err != nil {
 		return "", releaseManifest{}, err
 	}
-	lastPercent := -1
-	for index, item := range reused {
-		percent := 20 + 25*(index+1)/len(reused)
-		if percent != lastPercent {
-			reportApply(progress, "extract", fmt.Sprintf("正在复用未变化的组件（%d / %d）", index+1, len(reused)), percent)
-			lastPercent = percent
+	trace("REUSE_BEGIN total=%d", len(reused))
+	if len(reused) == 0 {
+		trace("REUSE_DONE link=0 copy=0")
+		return packageRoot, manifest, verifyRelease(packageRoot, manifest, actualFiles, pending, progress)
+	}
+	reportApply(progress, "reuse", fmt.Sprintf("正在复用未变化的组件（0 / %d）", len(reused)), 20)
+	type reuseJob struct {
+		item releaseFile
+	}
+	type reuseResult struct {
+		path   string
+		linked bool
+		err    error
+	}
+	workers := runtime.GOMAXPROCS(0)
+	if workers > 8 {
+		workers = 8
+	}
+	if workers < 1 {
+		workers = 1
+	}
+	jobs := make(chan reuseJob)
+	results := make(chan reuseResult, workers)
+	stop := make(chan struct{})
+	var stopOnce sync.Once
+	var wg sync.WaitGroup
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for job := range jobs {
+				destination := filepath.Join(packageRoot, filepath.FromSlash(job.item.Path))
+				linked, err := reuseInstalledFile(filepath.Join(installDir, filepath.FromSlash(job.item.Path)), destination, canLinkDeltaFile(job.item.Path))
+				results <- reuseResult{path: job.item.Path, linked: linked, err: err}
+				if err != nil {
+					stopOnce.Do(func() { close(stop) })
+				}
+			}
+		}()
+	}
+	go func() {
+		defer close(jobs)
+		for _, item := range reused {
+			select {
+			case jobs <- reuseJob{item: item}:
+			case <-stop:
+				return
+			}
 		}
-		destination := filepath.Join(packageRoot, filepath.FromSlash(item.Path))
-		if err := reuseInstalledFile(filepath.Join(installDir, filepath.FromSlash(item.Path)), destination, canLinkDeltaFile(item.Path)); err != nil {
-			return "", releaseManifest{}, fmt.Errorf("reuse installed %s: %w", item.Path, err)
+	}()
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	var firstErr error
+	linkCount, copyCount, done := 0, 0, 0
+	for result := range results {
+		if result.err != nil {
+			if firstErr == nil {
+				firstErr = fmt.Errorf("reuse installed %s: %w", result.path, result.err)
+			}
+			continue
 		}
-		actualFiles[item.Path] = struct{}{}
+		actualFiles[result.path] = struct{}{}
+		done++
+		if result.linked {
+			linkCount++
+		} else {
+			copyCount++
+		}
+		if done%256 == 0 || done == len(reused) {
+			reportApply(progress, "reuse", fmt.Sprintf("正在复用未变化的组件（%d / %d）", done, len(reused)), 20+25*done/len(reused))
+		}
+	}
+	trace("REUSE_DONE link=%d copy=%d", linkCount, copyCount)
+	if firstErr != nil {
+		return "", releaseManifest{}, firstErr
 	}
 	return packageRoot, manifest, verifyRelease(packageRoot, manifest, actualFiles, pending, progress)
 }
@@ -598,15 +694,13 @@ func verifyRelease(packageRoot string, manifest releaseManifest, actualFiles map
 		return err
 	}
 	expected := map[string]struct{}{"RELEASE-MANIFEST.json": {}}
-	lastVerifyPercent := -1
 	for index, item := range manifest.Files {
 		percent := 46
 		if len(manifest.Files) > 0 {
 			percent += 24 * (index + 1) / len(manifest.Files)
 		}
-		if percent != lastVerifyPercent {
+		if index%256 == 0 || index == len(manifest.Files)-1 {
 			reportApply(progress, "verify-files", fmt.Sprintf("正在校验更新组件（%d / %d）", index+1, len(manifest.Files)), percent)
-			lastVerifyPercent = percent
 		}
 		if !validReleasePath(item.Path) {
 			return fmt.Errorf("unsafe release payload path %q", item.Path)
@@ -659,21 +753,25 @@ func canLinkDeltaFile(path string) bool {
 	return !electronaccess.Governs(path) && !strings.HasPrefix(strings.ToLower(path), "resources/product/")
 }
 
-func reuseInstalledFile(source, target string, link bool) error {
+func reuseInstalledFile(source, target string, link bool) (bool, error) {
 	info, err := os.Lstat(source)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !info.Mode().IsRegular() {
-		return errors.New("installed path is not a regular file")
+		return false, errors.New("installed path is not a regular file")
 	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
+		return false, err
 	}
-	if link && os.Link(source, target) == nil {
-		return nil
+	if link {
+		if err := os.Link(source, target); err == nil {
+			return true, nil
+		} else {
+			trace("LINK_FAIL %s err=%v", source, err)
+		}
 	}
-	return copyFileReplace(source, target, info.Mode().Perm())
+	return false, copyFileReplace(source, target, info.Mode().Perm())
 }
 
 func decodeReleaseManifest(data []byte) (releaseManifest, error) {
@@ -834,10 +932,44 @@ func moveOrCopy(source, target string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	if err := os.Rename(source, target); err == nil {
+	if err := renameWithRetry(source, target); err == nil {
+		trace("RENAME_OK %s", filepath.Base(source))
 		return nil
+	} else {
+		trace("RENAME_FAIL source=%s target=%s err=%v", source, target, err)
 	}
+	trace("COPY_FALLBACK_BEGIN %s", filepath.Base(source))
 	return copyTree(source, target, false)
+}
+
+// Directory renames are fast on one NTFS volume, but Windows can reject one
+// briefly while another process (indexer, antivirus or a dying child) still has
+// a handle below it. Wait for a short window before falling back to a full
+// copy of the tree; retries are much cheaper than copying 38k unchanged files.
+var renameRetryDelays = [...]time.Duration{
+	0, 100 * time.Millisecond, 250 * time.Millisecond, 500 * time.Millisecond,
+	time.Second, 2 * time.Second, 4 * time.Second, 4 * time.Second,
+}
+
+func renameWithRetry(source, target string) error {
+	var err error
+	for attempt, delay := range renameRetryDelays {
+		if delay > 0 {
+			time.Sleep(delay)
+		}
+		err = os.Rename(source, target)
+		if err == nil {
+			if attempt > 0 {
+				trace("RENAME_OK_AFTER_RETRY attempt=%d %s", attempt+1, filepath.Base(source))
+			}
+			return nil
+		}
+		if os.IsNotExist(err) {
+			break
+		}
+		trace("RENAME_RETRY_FAIL attempt=%d source=%s target=%s err=%v", attempt+1, source, target, err)
+	}
+	return err
 }
 
 func mergeReleaseData(source, target string) error {

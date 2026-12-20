@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-19T03:19:15.057Z",
-  "fileSetSHA256": "95391ad26b84d39202b186867752e48d967ca2081d92f2f6d9a5ad5a8f2c0824",
+  "createdAt": "2026-12-20T02:14:20.180Z",
+  "fileSetSHA256": "8545a8a3bb9199008528baeb607cdeaaa74cf6391c1d322bd1d4b7a8af951341",
   "files": [
     {
       "path": ".gitattributes",
@@ -693,11 +693,11 @@
     },
     {
       "path": "dsh-desktop/cmd/eduwork-updater/window_view_test.go",
-      "sha256": "11cc02b8099191e39864c49be34a699431d89619ff591337cd6d1c3e3dccec62"
+      "sha256": "04bfe063b309f48caa770ab49eda5672a645937dd3d538e5ac6a0992acf5dd76"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-updater/window_view.go",
-      "sha256": "3ae548f422eb57d1f998d50385021a98e40fb4cdcf63637c6d1c3a356993dfaf"
+      "sha256": "11fc27c03b246b8daf7e093c8174854d4df174d5c404986a7108992716d0b341"
     },
     {
       "path": "dsh-desktop/cmd/eduwork-updater/window_windows.go",
@@ -869,7 +869,7 @@
     },
     {
       "path": "dsh-desktop/internal/updater/apply.go",
-      "sha256": "51dbc5fb80ea51cc48200de2761529fee787085944206e53228a3e5ae1297fc6"
+      "sha256": "5640548a352daf9d0ae51321bd697c671ec8c7f13eeebf71a0b89cc422414a18"
     },
     {
       "path": "dsh-desktop/internal/updater/delta_test.go",
