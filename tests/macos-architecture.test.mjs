@@ -1,18 +1,57 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pinnedDshDirectory } from '../scripts/pinned-dsh-contract.mjs'
 import { macosArchitecture } from '../scripts/lib/macos-architecture.mjs'
+import { macosStages } from '../scripts/lib/macos-stages.mjs'
 import { desktopBuildTargets } from '../scripts/desktop-build-targets.mjs'
 import { publicationPlatforms, nodeNpmAssetNames, validateRun } from '../scripts/publish-desktop-candidate.mjs'
 import { validateMacUpdateConfig } from '../scripts/macos-update-feed.mjs'
 import { deltaName } from '../scripts/macos-update-delta.mjs'
 import { previousStableArchives } from '../scripts/update-delta-bases.mjs'
 
+test('macOS ZIP-only development publishes the accepted archive without claiming DMG verification', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'eduwork-macos-publish-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const resolvePath = path => join(root, path)
+  for (const dir of ['desktop', 'gui', 'product', 'inputs']) await mkdir(resolvePath(dir))
+  const asset = { name: 'desktop.zip' }
+  await writeFile(resolvePath('desktop/release-receipt.json'), JSON.stringify({ asset, applicationName: 'EduWork.app' }))
+  await writeFile(resolvePath('desktop/desktop.zip'), 'accepted archive')
+  await writeFile(resolvePath('desktop/desktop.zip.sha256'), 'archive checksum')
+  await writeFile(resolvePath('gui/acceptance-checks.json'), JSON.stringify({ desktopLaunch: 'passed' }))
+  await writeFile(resolvePath('product/assembly.json'), '{}')
+  await writeFile(resolvePath('inputs/inputs.json'), '{}')
+  const options = { name: 'EduWork', development: true, zipOnly: true }
+  const publish = config => macosStages(config).find(stage => stage.name === 'publish')
+  const stage = publish(options)
+  assert.deepEqual(stage.requires, ['accept'])
+  assert.notDeepEqual(await stage.definition.inputs(), await publish({ ...options, zipOnly: false }).definition.inputs())
+  await stage.run({ resolvePath })
+  assert.deepEqual((await readdir(resolvePath('publish'))).sort(), ['desktop.zip', 'desktop.zip.sha256', 'release-receipt.json'])
+  assert.equal(await readFile(resolvePath('publish/desktop.zip'), 'utf8'), 'accepted archive')
+  assert.equal(await readFile(resolvePath('publish/desktop.zip.sha256'), 'utf8'), 'archive checksum')
+  const receipt = JSON.parse(await readFile(resolvePath('publish/release-receipt.json'), 'utf8'))
+  assert.equal(receipt.checks.desktopLaunch, 'passed')
+  assert.equal(receipt.checks.macosDmg, 'not-run')
+  assert.equal(Object.hasOwn(receipt, 'installer'), false)
+  assert.deepEqual(receipt.asset, asset)
+})
+
+test('release, institution and delta builds cannot request ZIP-only publication', () => {
+  const options = { name: 'EduWork', development: true, zipOnly: true }
+  for (const changes of [{ development: false }, { name: 'EduWork-ECNU' }, { deltaBases: ['base.zip'] }]) {
+    assert.throws(() => macosStages({ ...options, ...changes }), /ZIP-only/)
+  }
+})
+
 test('both Mac architectures resolve complete pinned runtime and wheel inputs', async () => {
   const load = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'))
   const node = await load('../dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')
   const python = await load('../dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json')
-  const lock = await load('../third_party/dsh/candidate-v0.2.1-rc.3/source-probe/package-lock.json')
+  const lock = JSON.parse(await readFile(join(pinnedDshDirectory, 'source-probe/package-lock.json'), 'utf8'))
   for (const arch of ['arm64', 'x64']) {
     const target = macosArchitecture(arch)
     assert.equal(target.runtimeKey, arch === 'x64' ? 'darwin-amd64' : 'darwin-arm64')
@@ -21,7 +60,7 @@ test('both Mac architectures resolve complete pinned runtime and wheel inputs', 
       assert.match(asset.url, /^https:/)
       assert.match(asset.sha256, /^[a-f0-9]{64}$/)
     }
-    for (const name of [`@ladybugdb/core-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
+    for (const name of [`@napi-rs/canvas-${target.platform}`, `@remotion/compositor-${target.platform}`]) {
       assert.match(lock.packages[`node_modules/${name}`].integrity, /^sha512-/)
     }
   }

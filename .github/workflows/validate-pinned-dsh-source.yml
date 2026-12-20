@@ -62,11 +62,6 @@ jobs:
         os: [windows-latest, macos-26]
     runs-on: ${{ matrix.os }}
     steps:
-      - name: Configure shared cache paths
-        shell: bash
-        run: |
-          echo "EDUWORK_CACHE_ROOT=$RUNNER_TEMP/eduwork-cache" >> "$GITHUB_ENV"
-          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           path: core
@@ -74,24 +69,13 @@ jobs:
         with:
           node-version: '24.22.1'
           package-manager-cache: false
-      - name: Resolve shared cache keys
-        id: cache-keys
-        shell: bash
-        run: node core/scripts/ci-cache-keys.mjs --core ./core --os "${{ runner.os }}" --arch "${{ runner.arch }}" --github-output "$GITHUB_OUTPUT"
-      - name: Restore downloads cache
-        id: restore-downloads
-        uses: actions/cache/restore@v6
+      - name: Restore shared build caches
+        uses: ./core/.github/actions/desktop-cache-restore
         with:
-          path: ${{ runner.temp }}/eduwork-cache/downloads
-          key: ${{ steps.cache-keys.outputs.downloads_key }}
-          restore-keys: ${{ steps.cache-keys.outputs.downloads_restore_key }}
-      - name: Restore shared DSH npm cache
-        id: restore-dsh-npm
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/npm-cache
-          key: ${{ steps.cache-keys.outputs.dsh_npm_key }}
-          restore-keys: ${{ steps.cache-keys.outputs.dsh_npm_restore_key }}
+          core_path: core
+          script: ${{ runner.os == 'macOS' && 'macos' || 'windows' }}
+          restore_downloads: 'true'
+          restore_native: 'false'
       - name: Resolve the pinned build recipe
         id: upstream
         shell: pwsh
@@ -129,7 +113,7 @@ jobs:
           if ($LASTEXITCODE) { throw 'Locked installer tooling installation failed' }
           npm ci --ignore-scripts --no-audit --no-fund --prefix "$env:DSH_CANDIDATE/desktop-probe"
           if ($LASTEXITCODE) { throw 'Locked desktop dependencies installation failed' }
-          node --test core/dsh-electron/tests/portable-installer-feed.test.mjs core/dsh-electron/tests/first-run-migration-intent.test.mjs core/dsh-electron/tests/first-run.test.mjs core/dsh-electron/tests/first-run-migration.test.mjs core/dsh-electron/tests/migration-notice.test.mjs core/dsh-electron/tests/portable-import.test.mjs core/dsh-electron/tests/portable-migration-upgrade.test.mjs core/dsh-electron/tests/portable-migrated-redirect.test.mjs core/dsh-electron/tests/workbench.test.mjs core/dsh-plugins/workbench-native/test/updates.test.mjs
+          node --test core/dsh-electron/tests/portable-installer-feed.test.mjs core/dsh-electron/tests/first-run-migration-intent.test.mjs core/dsh-electron/tests/first-run.test.mjs core/dsh-electron/tests/first-run-migration.test.mjs core/dsh-electron/tests/migration-notice.test.mjs core/dsh-electron/tests/legacy-program-cleanup.test.mjs core/dsh-electron/tests/portable-import.test.mjs core/dsh-electron/tests/portable-migration-upgrade.test.mjs core/dsh-electron/tests/portable-migrated-redirect.test.mjs core/dsh-electron/tests/workbench.test.mjs core/dsh-plugins/workbench-native/test/updates.test.mjs
           if ($LASTEXITCODE) { throw 'Portable installer feed checks failed' }
           node --test core/dsh-electron/tests/installed-updates.test.mjs core/dsh-electron/tests/update-channel-adaptation.test.mjs core/dsh-electron/tests/portable-source-hint.test.mjs core/dsh-electron/tests/update-policy.test.mjs core/scripts/test/windows-installer.test.mjs core/tests/installed-candidate.test.mjs
           if ($LASTEXITCODE) { throw 'Installed update and migration integration checks failed' }

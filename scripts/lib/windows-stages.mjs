@@ -28,7 +28,7 @@ import { prepareWindowsReleaseInputs, installWindowsReleaseInputs } from '../pre
 import { prepareWindowsPortableExtractor } from '../portable-extractor.mjs'
 import { desktopVersion } from '../desktop-build-plan.mjs'
 import { createWindowsDeltas } from '../windows-update-delta.mjs'
-import { verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
+import { publisherForAcceptance, verifyPublisherFirstLaunch } from './publisher-acceptance.mjs'
 import { extractZip } from './zip-entry.mjs'
 import { installedUninstallerName, verifyInstalledPayload } from './installed-payload-verify.mjs'
 
@@ -62,6 +62,7 @@ export function windowsStages({ coreRoot, receiptBase, recipe = 'pinned-source' 
         node: await sha256File(join(coreRoot, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json')),
         python: await sha256File(join(coreRoot, 'dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json')),
         catalog: await sha256File(join(coreRoot, 'packages/dsh-knowledge-studio/packages/artifact-services/lib/transcription-components.js')),
+        licenses: await sha256File(join(coreRoot, 'config/windows-native-licenses.lock.json')),
         platform: workspace.platform,
       }),
       run: async (workspace) => {
@@ -207,14 +208,14 @@ async function acceptWindows({ workspace, coreRoot }) {
   const frozenProduct = join(desktop, 'resources/product')
   const config = join(gui, 'config/eduwork.jsonc')
   await copyTree(join(desktop, 'config'), join(gui, 'config'))
-  const bootstrapEnabled = await pathExists(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
-  if (verifyPublisherBootstrap && !bootstrapEnabled) throw new Error('Publisher acceptance requires a packaged descriptor')
+  const descriptor = await publisherForAcceptance(frozenProduct, 'win32')
+  if (verifyPublisherBootstrap && !descriptor) throw new Error('Publisher acceptance requires a packaged descriptor')
   // JDwork: the signed content source is served from the campus-only HTTPS domain
   // (https://jdwork.cppu.edu.cn/content). GitHub-hosted CI cannot reach it, so the
   // packaged-launch acceptance uses an isolated synthetic config instead; the real
   // first-launch download is verified on the campus network.
   const offlineContent = process.env.JDWORK_CI_OFFLINE_CONTENT === '1'
-  if (bootstrapEnabled && (!verifyPublisherBootstrap || offlineContent)) {
+  if (descriptor && (!verifyPublisherBootstrap || offlineContent)) {
     // Exercise the offline migration path with an isolated synthetic profile.
     // CI never needs institution credentials or a live configuration server.
     // First-run download/signature/rollback behavior has synthetic Node tests.
@@ -252,7 +253,6 @@ async function acceptWindows({ workspace, coreRoot }) {
   checks.sourceSnapshot = workspace.parameters.verifySnapshot ? 'passed' : 'not-run-working-tree'
   if (verifyPublisherBootstrap && !offlineContent) {
     const started = await readJSON(join(gui, 'data/logs/desktop-start.json'))
-    const descriptor = await readJSON(join(frozenProduct, 'resources/desktop/publisher-bootstrap.json'))
     verifyPublisherFirstLaunch(descriptor, started)
     checks.publisherFirstLaunch = 'passed'
   } else if (verifyPublisherBootstrap && offlineContent) {

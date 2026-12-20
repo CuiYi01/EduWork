@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { migrationWorkspacesFile, readMigrationJSON, readPortableMigrationReceipt, sameMigrationPath } from './first-run-migration-intent.mjs'
+import { legacyCleanup } from './legacy-program-cleanup.mjs'
 
 const VERSION = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/
 
@@ -17,7 +18,7 @@ export function migrationNoticeRelaunchArgs(args, receipt) {
   return next
 }
 
-function workspaceDetails(dataDir, receipt) {
+function workspaceDetails(dataDir, receipt, workspaceRoots) {
   const external = receipt.workspacesFile === migrationWorkspacesFile
   const workspacesDetailFile = external ? resolve(dataDir, migrationWorkspacesFile) : ''
   const movedCount = receipt.workspacesMovedCount
@@ -40,9 +41,14 @@ function workspaceDetails(dataDir, receipt) {
   if (!Array.isArray(workspacesMoved) || !Array.isArray(workspacesMissing)
     || !workspacesMoved.every(row => typeof row?.id === 'string' && typeof row.from === 'string' && typeof row.to === 'string')
     || !workspacesMissing.every(row => typeof row?.id === 'string' && typeof row.path === 'string')) return external ? unreadable : undefined
+  // Cleanup must protect all original workspaces, even the ones not displayed.
+  for (const row of workspacesMoved) {
+    workspaceRoots.push(row.from)
+    if (row.originalRoot !== undefined) workspaceRoots.push(row.originalRoot)
+  }
   return {
     workspacesDetailFile, workspacesDetailUnavailable: false,
-    workspacesMoved: external ? workspacesMoved.slice(0, 100) : workspacesMoved,
+    workspacesMoved: (external ? workspacesMoved.slice(0, 100) : workspacesMoved).map(({ id, from, to }) => ({ id, from, to })),
     workspacesMissing: external ? workspacesMissing.slice(0, 100) : workspacesMissing,
     workspacesMovedTotal: workspacesMoved.length, workspacesMissingTotal: workspacesMissing.length,
   }
@@ -57,7 +63,18 @@ async function directoryExists(path) {
   return true
 }
 
-export function migrationNotice({ dataLayout, distribution, programDir, dataDir, openPath, startupArgs = [] }) {
+export function desktopMigrationNotice({ settings, paths, platform = process.platform, openPath, startupArgs, showMessageBox }) {
+  // The portable Windows build omits dataLayout. Its writable root is also
+  // the program root, but the actual profile lives alongside dsh and logs.
+  if (platform !== 'win32') return async () => unavailable
+  const dataLayout = settings.dataLayout ?? 'portable'
+  return migrationNotice({ dataLayout, distribution: settings.distribution, productVersion: settings.productVersion,
+    programDir: paths.root, dataDir: dataLayout === 'installed' ? paths.userRoot : dirname(paths.home), openPath, startupArgs, showMessageBox })
+}
+
+export function migrationNotice({ dataLayout, distribution, productVersion, programDir, dataDir, openPath, startupArgs = [], showMessageBox, processes }) {
+  if (dataLayout !== 'portable' && dataLayout !== 'installed') return async () => unavailable
+  const location = { dataLayout, programDir, dataDir }
   const stateDir = join(dataDir, 'data', 'state')
   const marker = join(stateDir, 'migration-notice-dismissed.json')
   const readDismissal = async () => {
@@ -66,12 +83,13 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     if (info?.isFile() && info.size <= 1024) return JSON.parse(await readFile(marker, 'utf8'))
   }
   const read = async () => {
-    if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir))) return
+    if (dataLayout !== 'installed' || !await directoryExists(resolve(dataDir)).catch(() => false)) return
     const receipt = readPortableMigrationReceipt(dataDir, { distribution })
     if (!receipt || sameMigrationPath(receipt.sourceRoot, programDir) || sameMigrationPath(receipt.sourceRoot, dataDir)
       || !Number.isFinite(Date.parse(receipt.createdAt)) || typeof receipt.sourceVersion !== 'string'
       || !VERSION.test(receipt.sourceVersion) || (receipt.intentId !== undefined && typeof receipt.intentId !== 'string')) return
-    const details = workspaceDetails(dataDir, receipt)
+    const workspaceRoots = []
+    const details = workspaceDetails(dataDir, receipt, workspaceRoots)
     if (!details) return
     const { sourceRoot: legacyDir, createdAt, sourceVersion } = receipt
     const receiptKey = keyForReceipt(receipt)
@@ -80,16 +98,31 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
     const legacyExists = await directoryExists(resolve(legacyDir)).catch(() => false)
     // Only the relaunch that follows a successful import carries this receipt's key.
     const showOnStartup = !dismissed && startupArgs.includes(noticeArg + receiptKey)
-    return { receiptKey, status: { available: true, dismissed, showOnStartup, createdAt, sourceVersion, programDir, dataDir, legacyDir,
-      legacyExists, ...details } }
+    // Older receipts do not record the installer version. Only the relaunch
+    // tied to an explicit migration can compare the source with this build.
+    const versionInfo = showOnStartup && receipt.intentId && VERSION.test(productVersion)
+      ? { sameVersion: sourceVersion === productVersion } : {}
+    const complete = receipt.workspacesFile === migrationWorkspacesFile ||
+      (receipt.workspacesFile === undefined && Array.isArray(receipt.workspacesMoved) && Array.isArray(receipt.workspacesMissing))
+    const canClean = complete && showMessageBox && legacyExists && receipt.legacyProgram?.directory &&
+      /^[a-f0-9]{64}$/.test(receipt.legacyProgram.sha256) && !details.workspacesDetailUnavailable && !details.workspacesMissingTotal
+    return { receiptKey, receipt, workspaceRoots, status: { ...location, available: true, dismissed, showOnStartup, createdAt, sourceVersion, legacyDir,
+      legacyExists, ...versionInfo, ...details, ...(canClean ? { canCleanLegacy: true } : {}) } }
   }
+  const clean = legacyCleanup({ read, showMessageBox, processes })
   return async (action, target) => {
     if (action === 'open-migration-directory' && !['program', 'data', 'legacy'].includes(target)) throw Error('未知的迁移目录')
     const current = await read()
-    if (!current) return unavailable
-    const { receiptKey, status } = current
+    const status = current?.status ?? { ...unavailable, ...location }
     if (action === 'migration-notice-status') return status
+    if (action === 'preview-legacy-cleanup' || action === 'confirm-legacy-cleanup') {
+      if (target !== undefined) throw Error('清理请求不接受外部路径')
+      try { return { ...status, cleanup: await clean(action, current) } }
+      catch (error) { return { ...status, error: error.code ? '无法检查或清理旧版程序，请核对目录后重试。' : error.message } }
+    }
     if (action === 'dismiss-migration-notice') {
+      if (!current) return status
+      const { receiptKey } = current
       if (!status.dismissed) {
         await mkdir(stateDir, { recursive: true })
         if (!await directoryExists(stateDir)) throw Error('无法保存迁移说明的关闭状态')
@@ -102,6 +135,7 @@ export function migrationNotice({ dataLayout, distribution, programDir, dataDir,
       return { ...status, dismissed: true, showOnStartup: false }
     }
     if (action !== 'open-migration-directory') throw Error('未知的迁移说明操作')
+    if (target === 'legacy' && !current) return { ...status, error: '没有可用的迁移记录。' }
     const path = resolve({ program: programDir, data: dataDir, legacy: status.legacyDir }[target])
     try {
       if (!await directoryExists(path)) throw Error(target === 'legacy' ? '旧目录已移除或移动' : '该目录不存在')

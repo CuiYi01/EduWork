@@ -27,11 +27,10 @@ async function syntheticInputs(root, { manifestModel = MODEL } = {}) {
   await writeFile(join(inputs, 'speech/whisper-cli'), 'binary')
   await writeFile(join(inputs, 'speech/model.bin'), 'model')
   await mkdir(join(inputs, 'licenses'), { recursive: true })
-  await writeFile(join(inputs, 'licenses/LICENSE-OpenSSL'), 'license')
+  await writeFile(join(inputs, 'licenses/LICENSE-whisper.cpp'), 'license')
   await writeFile(join(inputs, 'inputs.json'), `${JSON.stringify({
     schemaVersion: 1,
     node: process.execPath,
-    openssl: join(root, 'runtime/openssl'),
     platform: targetPlatform,
     whisperVersion: '1.8.3',
     speechModel: manifestModel,
@@ -67,7 +66,7 @@ test('install copies the prepared native tree and writes the resource manifest',
 
     assert.equal(await readFile(join(product, 'r/a/model.bin'), 'utf8'), 'model')
     assert.equal(await readFile(join(product, 'r/a/whisper-cli'), 'utf8'), 'binary')
-    assert.equal(await readFile(join(product, 'r/licenses/LICENSE-OpenSSL'), 'utf8'), 'license')
+    assert.equal(await readFile(join(product, 'r/licenses/LICENSE-whisper.cpp'), 'utf8'), 'license')
     assert.equal(await readFile(join(product, 'r/p/bin/python3'), 'utf8'), '#!/bin/sh\n')
     await assert.rejects(() => readFile(join(product, 'r/p/lib/libpython3.12.dylib')), /ENOENT/)
     const manifest = JSON.parse(await readFile(join(product, 'desktop-resources.json'), 'utf8'))
@@ -137,13 +136,18 @@ test('install fails loudly when the product has no transcription catalog', async
 test('native input licenses are pinned, verified before copying, and downloaded before compilation', async () => {
   const macos = await readFile(new URL('../scripts/prepare-macos-release-inputs.mjs', import.meta.url), 'utf8')
   const windows = await readFile(new URL('../scripts/prepare-windows-release-inputs.mjs', import.meta.url), 'utf8')
+  const windowsLock = await readFile(new URL('../config/windows-native-licenses.lock.json', import.meta.url), 'utf8')
   const modelHash = 'b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d'
   const whisperHash = 'e562a2ddfaf8280537795ac5ecd34e3012b6582a147ef69ba6a6a5c08c84757d'
   assert.ok(macos.includes(modelHash))
-  assert.ok(windows.includes(modelHash))
-  assert.ok(windows.includes(whisperHash))
+  assert.ok(windows.includes('windows-native-licenses.lock.json'))
+  assert.ok(windowsLock.includes(modelHash))
+  assert.ok(windowsLock.includes(whisperHash))
+  const pinned = pinnedWindowsLicenses('1.8.3')
+  assert.equal(pinned.model.sha256, modelHash)
+  assert.equal(pinned.whisper.sha256, whisperHash)
   const downloadPosition = macos.indexOf('await download(WHISPER_MODEL_LICENSE.url')
-  const compilePosition = macos.indexOf("const openssl = join(output, 'openssl')")
+  const compilePosition = macos.indexOf('await cachedCompile({')
   assert.ok(downloadPosition >= 0 && compilePosition >= 0 && downloadPosition < compilePosition)
   assert.throws(() => pinnedWindowsLicenses('9.9.9'), /pinned whisper\.cpp license hash/)
   const root = await mkdtemp(join(tmpdir(), 'eduwork-win-license-'))
@@ -161,5 +165,14 @@ test('native input licenses are pinned, verified before copying, and downloaded 
       () => installVerifiedWindowsLicenses({ preparedDirectory: prepared, noticesDirectory: notices, asrEngineVersion: '9.9.9' }),
       /pinned whisper\.cpp license hash/,
     )
+    for (const [label, broken] of [
+      ['missing-model-hash', { schemaVersion: 1, whisper: { '1.8.3': { url: 'https://example.test/w', sha256: whisperHash } }, model: { url: 'https://example.test/m' } }],
+      ['empty-whisper-hash', { schemaVersion: 1, whisper: { '1.8.3': { url: 'https://example.test/w', sha256: '' } }, model: { url: 'https://example.test/m', sha256: modelHash } }],
+      ['http-url', { schemaVersion: 1, whisper: { '1.8.3': { url: 'http://example.test/w', sha256: whisperHash } }, model: { url: 'https://example.test/m', sha256: modelHash } }],
+    ]) {
+      const brokenLock = join(root, `${label}.lock.json`)
+      await writeFile(brokenLock, JSON.stringify(broken))
+      assert.throws(() => pinnedWindowsLicenses('1.8.3', brokenLock), /requires HTTPS URL and 64-hex SHA-256/, label)
+    }
   } finally { await rm(root, { recursive: true, force: true }) }
 })

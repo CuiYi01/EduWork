@@ -1,5 +1,25 @@
 # Changelog
 
+## Studio 0.6.9 — 2026-12-15
+
+- 修复部分文本 PDF 被误判为不可读取的问题。Studio 直接从工作区原文件取材，移除本地索引和原生数据库依赖。历史成果保留已有摘录，旧索引文件不再读写。
+- Fixed text PDFs being skipped when the host returns a Node Buffer. Studio now reads workspace files directly without a local index or native database. Saved excerpts remain available and existing index files are left untouched.
+
+## Studio 0.6.8 — 2026-12-15
+
+- 思维导图对相同的候选片段使用一致的取材规则。建立索引后，重复出现的关键词不再挤掉介绍其他知识点的段落。
+- Mind maps now rank the same candidate passages consistently before and after indexing. Repeated keywords no longer outweigh broader concept coverage.
+
+## Studio 0.6.7 — 2026-12-15
+
+- 思维导图按资料范围分段取材，文字大纲可查看知识点简述和来源。PDF 引用显示文件中的实际页序，旧导图仍可打开。
+- Mind maps sample across the selected material. The outline shows explanations and sources with physical PDF page numbers. Existing maps remain readable.
+
+## Studio 0.6.6 — 2026-12-14
+
+- 已保存的成果和参考文件支持用本机应用打开，也可以在文件夹中定位。文件过大或无法播放时，预览区会提示可用的操作。
+- Open saved outputs and reference files in a local app or reveal them in the file manager. Previews show available actions when files are too large or media cannot play.
+
 ## Studio 0.6.5 / Artifact Services 0.3.4 — Unreleased
 
 - 兼容 DSH 0.2.2-rc.2；将已验证的 0.2.2 预发布 API 系列纳入有界兼容范围，保留原有受支持的宿主。 共享服务 0.3.4 复用新版原生 Office Kit 转换与渲染；Studio 精确依赖该版本，保留旧宿主适配。
