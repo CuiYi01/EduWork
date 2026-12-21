@@ -4,6 +4,7 @@ import { genericMarkSVG, productIdentity } from '../identity.js'
 import { installProductIdentity } from './product-identity.js'
 import { bindDesktopAction, bindSettingsOpenAction } from './desktop-actions.js'
 import { registerSettingsIcons } from './settings-icons.js'
+import { ModelSafetyBanner, ModelSafetyComposerHint } from './model-safety-notice.js'
 
 export const inject = ['slots', 'theme', 'sessions', 'configForms']
 
@@ -212,6 +213,15 @@ export function apply(ctx) {
     name: 'settings.general.item', id: 'chatecnu-visual-style', order: 15,
     inject: () => ({ service: scope }),
   }, VisualStyleRow))
+
+  // JDwork: 当前全部模型均为校外模型。提示常驻、不可关闭，不依赖会话状态。
+  // shell.overlay 是 DSH 官方的全窗口浮层位；banner 自己会在 frame 上留出高度。
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'jdwork-model-safety-banner', order: 50,
+  }, ModelSafetyBanner))
+  ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
+    name: 'conversation.input.left', id: 'jdwork-model-safety-hint', order: 30,
+  }, ModelSafetyComposerHint))
 
   // JDwork: 今日积分 / 用量（host 侧 cppu-quota settings 命名空间，cppu-data-query 插件定时写入）
   try {
