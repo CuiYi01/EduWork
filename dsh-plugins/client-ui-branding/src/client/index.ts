@@ -5,7 +5,7 @@ import { installProductIdentity } from './product-identity.js'
 import { bindDesktopAction, bindSettingsOpenAction } from './desktop-actions.js'
 import { registerSettingsIcons } from './settings-icons.js'
 import { ModelSafetyBanner, ModelSafetyComposerHint } from './model-safety-notice.js'
-import { createModelBoundary } from '../model-safety-boundary.js'
+import { campusProviderIDsFromSettings, createModelBoundary } from '../model-safety-boundary.js'
 
 export const inject = ['slots', 'theme', 'sessions', 'configForms']
 
@@ -215,15 +215,37 @@ export function apply(ctx) {
     inject: () => ({ service: scope }),
   }, VisualStyleRow))
 
-  // JDwork: 当前会话选中的模型走哪个 API 就按那个 API 的域名判断：
-  // cppu.edu.cn 及其子域是校内，其余都是校外。提示不可关闭。
-  ctx.inject(['modelDirectories', 'remote.oidcAccounts'], (surface) => {
+  // JDwork: 用户自行配置的 API 以 Base URL 的域名判断：cppu.edu.cn 及其
+  // 子域是校内，其余（含本机/局域网）都是校外。OIDC 网关的上游客户端看不到，
+  // 在后台给出边界标记前保守按校外处理。提示不可关闭。
+  ctx.inject(['modelDirectories', 'remote.llm'], (surface) => {
     const boundary = createModelBoundary({
       sessions: ctx.sessions,
       modelDirectories: surface.modelDirectories,
-      oidcAccounts: surface.remote.oidcAccounts,
     })
     surface.effect(() => () => boundary.dispose(), 'jdwork: model-safety boundary')
+    const described = ctx.configForms.describe()
+    let refreshGeneration = 0
+    const refreshProviderSources = () => {
+      const generation = ++refreshGeneration
+      Promise.resolve()
+        .then(async () => {
+          const declared = await surface.remote.llm.listConfigurableProviders()
+          await described.ensure()
+          if (generation !== refreshGeneration) return
+          const view = described.getSnapshot().view
+          const entries = declared?.ok === true ? declared.value : []
+          boundary.setCampusProviders(campusProviderIDsFromSettings(entries, view?.namespaces))
+        })
+        .catch(error => {
+          if (generation !== refreshGeneration) return
+          // 无法确认时按校外处理，避免漏掉提示。
+          boundary.setCampusProviders([])
+          console.warn('[eduwork] model API source classification unavailable', error)
+        })
+    }
+    surface.effect(() => described.subscribe(refreshProviderSources), 'jdwork: model-safety settings')
+    refreshProviderSources()
     surface.slots.inject('shell.overlay', () => surface.slots.register({
       name: 'shell.overlay', id: 'jdwork-model-safety-banner', order: 50,
       inject: () => ({ boundary }),

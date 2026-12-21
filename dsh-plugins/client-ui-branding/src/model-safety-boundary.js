@@ -1,9 +1,11 @@
 /**
  * JDwork model data-boundary classification.
  *
- * The only campus model APIs are those whose URL host is cppu.edu.cn or a
- * subdomain of it. Everything else is outside. The address comes from the
- * resolved OIDC-gateway management profile, not from a display name.
+ * A client-configured model API is campus-hosted only when its Base URL host
+ * is cppu.edu.cn or a subdomain of it. Everything else, including localhost
+ * and LAN addresses, is outside. An OIDC gateway hides its upstream and is
+ * therefore not proven campus; it stays external until a server-provided
+ * source boundary says otherwise.
  */
 
 export function isCampusAPIBaseURL(value) {
@@ -17,43 +19,57 @@ export function isCampusAPIBaseURL(value) {
   return host === 'cppu.edu.cn' || host.endsWith('.cppu.edu.cn')
 }
 
-/** Provider id → resolved API base URL from oidcAccounts.management(). */
-export function providerDomainsFromManagement(management) {
-  const domains = new Map()
-  for (const profile of management?.profiles ?? []) {
-    if (typeof profile?.providerID === 'string' && profile.providerID !== ''
-      && typeof profile.baseURL === 'string' && profile.baseURL !== '') {
-      domains.set(profile.providerID, profile.baseURL)
-    }
+/** Read the value at a settings path without invoking property accessors. */
+export function valueAtPath(root, path) {
+  if (!Array.isArray(path)) return undefined
+  let value = root
+  for (const key of path) {
+    if (value === null || typeof value !== 'object') return undefined
+    value = value[key]
   }
-  return domains
+  return value
+}
+
+/**
+ * Provider routes whose *configured* Base URL is a cppu.edu.cn address.
+ * `declared` is listConfigurableProviders().value; `namespaces` is
+ * configForms.describe().getSnapshot().view.namespaces. A route without a
+ * readable address is omitted, hence treated as external.
+ */
+export function campusProviderIDsFromSettings(declared, namespaces) {
+  const byNamespace = new Map((namespaces ?? []).map(view => [view?.ns, view]))
+  const campus = []
+  for (const entry of declared ?? []) {
+    if (typeof entry?.provider !== 'string' || entry.provider === '') continue
+    const namespace = byNamespace.get(entry.settingsNs)
+    const profile = valueAtPath(namespace?.value, entry.settingsPath)
+    const configured = profile !== null && typeof profile === 'object'
+      ? profile.baseURL
+      : undefined
+    const baseURL = typeof configured === 'string' && configured !== ''
+      ? configured
+      : entry.defaultBaseURL
+    if (isCampusAPIBaseURL(baseURL)) campus.push(entry.provider)
+  }
+  return campus
 }
 
 /**
  * Follow the session currently retained by the main view and its model
- * directory. A null/missing API address is not provably campus, so it is
- * classified as external.
+ * directory. Only providers proven campus by the client settings are
+ * internal; every other or unknown provider is external.
  */
-export function createModelBoundary({ sessions, modelDirectories, oidcAccounts }) {
+export function createModelBoundary({ sessions, modelDirectories }) {
   let disposed = false
-  let domainsReady = false
-  let domains = new Map()
+  let checked = false
+  let campusProviders = new Set()
   const listeners = new Set()
-  let snapshot = {
-    ready: false, external: false, provider: null, model: null, apiBase: null, externalProviders: [],
-  }
+  let snapshot = { ready: false, external: false, provider: null, model: null, externalProviders: [] }
 
   let retainedStops = new Map()
   let stopList = null
   let directoryId = null
   let stopDirectory = null
-
-  const apiBaseFor = provider => provider && domains.has(provider) ? domains.get(provider) : null
-  const isExternalProvider = provider => domainsReady
-    && (() => {
-      const url = apiBaseFor(provider)
-      return url === null || !isCampusAPIBaseURL(url)
-    })()
 
   const evaluate = () => {
     if (disposed) return
@@ -78,13 +94,11 @@ export function createModelBoundary({ sessions, modelDirectories, oidcAccounts }
     } catch { /* scoped directory not available yet */ }
     const current = state?.current ?? null
     const provider = current?.provider ?? null
-    const apiBase = apiBaseFor(provider)
-    const external = domainsReady && current !== null && provider !== null
-      && (apiBase === null || !isCampusAPIBaseURL(apiBase))
-    const externalProviders = domainsReady && state
-      ? state.groups.map(group => group.id).filter(isExternalProvider)
+    const external = checked && current !== null && provider !== null && !campusProviders.has(provider)
+    const externalProviders = checked && state
+      ? state.groups.map(group => group.id).filter(id => !campusProviders.has(id))
       : []
-    snapshot = { ready: domainsReady, external, provider, model: current?.model ?? null, apiBase, externalProviders }
+    snapshot = { ready: checked, external, provider, model: current?.model ?? null, externalProviders }
     for (const listener of [...listeners]) listener()
   }
 
@@ -104,24 +118,17 @@ export function createModelBoundary({ sessions, modelDirectories, oidcAccounts }
   subscribeRetained()
   evaluate()
 
-  Promise.resolve().then(() => oidcAccounts.management()).then(management => {
-    if (disposed) return
-    domains = providerDomainsFromManagement(management)
-    domainsReady = true
-    evaluate()
-  }).catch(error => {
-    if (disposed) return
-    // No proof that a provider is within cppu.edu.cn: stay conservative.
-    domainsReady = true
-    evaluate()
-    console.warn('[eduwork] model API domain classification unavailable; treating providers as external', error)
-  })
-
   return {
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
+    },
+    setCampusProviders(providers) {
+      if (disposed) return
+      campusProviders = new Set(providers ?? [])
+      checked = true
+      evaluate()
     },
     dispose() {
       if (disposed) return
