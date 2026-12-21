@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-21T02:10:17.112Z",
-  "fileSetSHA256": "cf8404062177f9521f3cbc13e0fd5250e853edef9c762efb5aeb44951f17df4c",
+  "createdAt": "2026-12-21T02:11:38.924Z",
+  "fileSetSHA256": "62242a4622fd34a40cf4d0ba1bee2fb50723ddb020f5a50ff2f2e8891fc05e01",
   "files": [
     {
       "path": ".gitattributes",
@@ -2837,7 +2837,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/model-safety-notice.test.mjs",
-      "sha256": "24d8ee899c47f36ac4dff24e638433e93e26585f3792128157417a2236f5ab68"
+      "sha256": "9fa348ead322282ce81b6d48629c6e983dd6b44ea52162ad526bafb0cccfb06c"
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/product-identity.test.mjs",

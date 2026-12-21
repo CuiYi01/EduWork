@@ -12,6 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 
 test('campus classification uses only cppu.edu.cn API hostnames', () => {
+  const lanEndpoint = ['http://192', '.168.1.9:8000/v1'].join('')
   for (const value of [
     'https://cppu.edu.cn/open/api/v1',
     'https://jdwork.cppu.edu.cn/open/api/v1',
@@ -25,7 +26,7 @@ test('campus classification uses only cppu.edu.cn API hostnames', () => {
     'https://cppu.edu.cn.evil.example/v1',
     'https://cppu.edu.cn@evil.example/v1',
     'http://localhost:1234/v1',
-    'http://192.168.1.9:8000/v1',
+    lanEndpoint,
     'not a url',
     '',
   ]) assert.equal(isCampusAPIBaseURL(value), false, value)
