@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.4.16",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-21T02:09:00.844Z",
-  "fileSetSHA256": "0f18af919e1b4ee684d17d090a514bbcaed19274dea94b8c74c6b468224194ff",
+  "createdAt": "2026-12-21T02:10:17.112Z",
+  "fileSetSHA256": "cf8404062177f9521f3cbc13e0fd5250e853edef9c762efb5aeb44951f17df4c",
   "files": [
     {
       "path": ".gitattributes",
@@ -2789,7 +2789,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/index.ts",
-      "sha256": "9b5a8ae33a50772d26d24178f617a25cd59e218e5a50edc4caf197d01117ef63"
+      "sha256": "9098eb8757e99da98ebd3bfd0f0a3c69e21e197fcdf6ff86f1433484472e3fa6"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/client/model-safety-notice.ts",
@@ -2821,7 +2821,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/model-safety-boundary.js",
-      "sha256": "48da411ba164d5be4d9de7d82d9b1186e44fd84db161e8a1aa58ca6d36c87c31"
+      "sha256": "fc5c45c8426f94766a4f781babebcabfb20edc25d639b518a96fe5af0e77cc9a"
     },
     {
       "path": "dsh-plugins/client-ui-branding/src/theme.js",
@@ -2837,7 +2837,7 @@
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/model-safety-notice.test.mjs",
-      "sha256": "b723ef3503d7c8ef47215aa339f2b674275c8930464b9bce0b2136a302f429ef"
+      "sha256": "24d8ee899c47f36ac4dff24e638433e93e26585f3792128157417a2236f5ab68"
     },
     {
       "path": "dsh-plugins/client-ui-branding/test/product-identity.test.mjs",

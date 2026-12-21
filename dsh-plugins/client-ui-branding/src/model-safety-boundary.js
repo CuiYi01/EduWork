@@ -36,11 +36,16 @@ export function valueAtPath(root, path) {
  * configForms.describe().getSnapshot().view.namespaces. A route without a
  * readable address is omitted, hence treated as external.
  */
-export function campusProviderIDsFromSettings(declared, namespaces) {
+export function campusProviderIDsFromSettings(declared, namespaces, excludedProviderIDs = []) {
   const byNamespace = new Map((namespaces ?? []).map(view => [view?.ns, view]))
+  const excluded = new Set(excludedProviderIDs)
   const campus = []
   for (const entry of declared ?? []) {
     if (typeof entry?.provider !== 'string' || entry.provider === '') continue
+    // OIDC gateway providers also appear in listConfigurableProviders, but their
+    // visible baseURL is only the campus entry point; never trust it as proof
+    // that the upstream model is campus-hosted.
+    if (excluded.has(entry.provider)) continue
     const namespace = byNamespace.get(entry.settingsNs)
     const profile = valueAtPath(namespace?.value, entry.settingsPath)
     const configured = profile !== null && typeof profile === 'object'

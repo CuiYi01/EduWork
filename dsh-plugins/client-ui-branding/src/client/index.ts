@@ -218,7 +218,7 @@ export function apply(ctx) {
   // JDwork: 用户自行配置的 API 以 Base URL 的域名判断：cppu.edu.cn 及其
   // 子域是校内，其余（含本机/局域网）都是校外。OIDC 网关的上游客户端看不到，
   // 在后台给出边界标记前保守按校外处理。提示不可关闭。
-  ctx.inject(['modelDirectories', 'remote.llm'], (surface) => {
+  ctx.inject(['modelDirectories', 'remote.llm', 'remote.oidcAccounts'], (surface) => {
     const boundary = createModelBoundary({
       sessions: ctx.sessions,
       modelDirectories: surface.modelDirectories,
@@ -230,12 +230,19 @@ export function apply(ctx) {
       const generation = ++refreshGeneration
       Promise.resolve()
         .then(async () => {
-          const declared = await surface.remote.llm.listConfigurableProviders()
-          await described.ensure()
+          const [declared, management] = await Promise.all([
+            surface.remote.llm.listConfigurableProviders(),
+            surface.remote.oidcAccounts.management(),
+            described.ensure(),
+          ])
           if (generation !== refreshGeneration) return
+          if (management?.ok !== true) throw new Error(management?.error?.message || 'OIDC management unavailable')
+          const managedProviderIDs = (management.value?.profiles ?? [])
+            .map(profile => profile?.providerID)
+            .filter(id => typeof id === 'string' && id !== '')
           const view = described.getSnapshot().view
           const entries = declared?.ok === true ? declared.value : []
-          boundary.setCampusProviders(campusProviderIDsFromSettings(entries, view?.namespaces))
+          boundary.setCampusProviders(campusProviderIDsFromSettings(entries, view?.namespaces, managedProviderIDs))
         })
         .catch(error => {
           if (generation !== refreshGeneration) return

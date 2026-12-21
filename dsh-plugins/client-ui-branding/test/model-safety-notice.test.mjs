@@ -45,6 +45,9 @@ test('client-configured provider URLs are classified from their resolved profile
     local: { baseURL: 'http://127.0.0.1:11434/v1' },
   } } }]
   assert.deepEqual(campusProviderIDsFromSettings(declared, namespaces), ['campus-custom', 'default-campus'])
+  // OIDC-managed gateway providers can show a cppu.edu.cn entry URL while
+  // proxying an external upstream; they must not be trusted as campus.
+  assert.deepEqual(campusProviderIDsFromSettings(declared, namespaces, ['campus-custom']), ['default-campus'])
 })
 
 function source(initial) {
