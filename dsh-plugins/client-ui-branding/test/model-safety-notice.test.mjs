@@ -5,7 +5,8 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import {
-  campusProviderIDsFromSettings, createModelBoundary, isCampusAPIBaseURL,
+  boundaryURLFromAPIBase, campusModelKeysFromBoundary, campusProviderIDsFromSettings,
+  createModelBoundary, isCampusAPIBaseURL, upstreamHostname,
 } from '../src/model-safety-boundary.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -30,6 +31,26 @@ test('campus classification uses only cppu.edu.cn API hostnames', () => {
     'not a url',
     '',
   ]) assert.equal(isCampusAPIBaseURL(value), false, value)
+})
+
+test('public model-boundaries payload is validated and uses upstreamHost', () => {
+  assert.equal(boundaryURLFromAPIBase('https://jdwork.cppu.edu.cn/open/api/v1'),
+    'https://jdwork.cppu.edu.cn/open/api/v1/model-boundaries')
+  assert.equal(upstreamHostname('API.CPPU.EDU.CN.'), 'api.cppu.edu.cn')
+  assert.equal(upstreamHostname('https://api.deepseek.com/v1'), null)
+  assert.equal(upstreamHostname('api.deepseek.com:443'), null)
+  assert.equal(upstreamHostname(''), null)
+
+  const payload = { schemaVersion: 1, models: [
+    { id: 'flash', upstreamHost: 'api.deepseek.com', dataBoundary: 'internal' }, // host is authoritative
+    { id: 'local', upstreamHost: 'api.cppu.edu.cn' },
+    { id: 'bad-url', upstreamHost: 'https://api.cppu.edu.cn/v1' },
+    { id: 'missing-host' },
+    { id: 'bad host', upstreamHost: 'bad host' },
+  ] }
+  assert.deepEqual(campusModelKeysFromBoundary(payload, 'gateway'), ['gateway\u0000local'])
+  assert.deepEqual(campusModelKeysFromBoundary({ ...payload, schemaVersion: 2 }, 'gateway'), [])
+  assert.deepEqual(campusModelKeysFromBoundary(payload, ''), [])
 })
 
 test('client-configured provider URLs are classified from their resolved profile', () => {
@@ -61,10 +82,13 @@ function source(initial) {
   }
 }
 
-test('boundary follows the active session selection and treats unknown gateways as external', () => {
+test('boundary follows the active session selection and per-model gateway evidence', () => {
   const list = source({ ids: ['s1'], byId: {}, phase: 'ready', projectionsBySession: {} })
   const retained = source({ retainedBy: { mainView: 1 }, referenceCount: 1 })
-  const directory = source({ current: { provider: 'gateway', model: 'm1' }, groups: [{ id: 'gateway' }, { id: 'deepseek-account' }] })
+  const directory = source({ current: { provider: 'gateway', model: 'flash' }, groups: [
+    { id: 'gateway', models: [{ id: 'flash' }, { id: 'other' }] },
+    { id: 'deepseek-account', models: [{ id: 'x' }] },
+  ] })
   const boundary = createModelBoundary({
     sessions: { list, retainInfo: () => retained },
     modelDirectories: { directoryFor: () => ({ store: directory }) },
@@ -72,12 +96,18 @@ test('boundary follows the active session selection and treats unknown gateways 
   assert.equal(boundary.getSnapshot().external, false)
   boundary.setCampusProviders([])
   assert.equal(boundary.getSnapshot().external, true)
-  assert.deepEqual(boundary.getSnapshot().externalProviders, ['gateway', 'deepseek-account'])
+  assert.deepEqual(boundary.getSnapshot().externalModels.map(item => `${item.provider}/${item.model}`),
+    ['gateway/flash', 'gateway/other', 'deepseek-account/x'])
+
+  boundary.setCampusModelKeys(['gateway\u0000flash'])
+  assert.equal(boundary.getSnapshot().external, false)
+  assert.deepEqual(boundary.getSnapshot().externalModels.map(item => `${item.provider}/${item.model}`),
+    ['gateway/other', 'deepseek-account/x'])
 
   boundary.setCampusProviders(['gateway'])
   assert.equal(boundary.getSnapshot().external, false)
   boundary.setCampusProviders([])
-  directory.set({ current: { provider: 'deepseek-account', model: 'm2' }, groups: [] })
+  directory.set({ current: { provider: 'deepseek-account', model: 'x' }, groups: [] })
   assert.equal(boundary.getSnapshot().external, true)
 })
 
@@ -90,4 +120,5 @@ test('the notice has no dismiss control and only mounts while external', () => {
   assert.match(index, /\.slots\.inject\('shell\.overlay'/)
   assert.match(index, /\.slots\.inject\('conversation\.input\.left'/)
   assert.match(index, /boundary\.setCampusProviders/)
+  assert.match(index, /refreshGatewayBoundaries/)
 })

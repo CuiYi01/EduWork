@@ -19,6 +19,49 @@ export function isCampusAPIBaseURL(value) {
   return host === 'cppu.edu.cn' || host.endsWith('.cppu.edu.cn')
 }
 
+/** Validate an upstreamHost field (hostname only, never a URL or path). */
+export function upstreamHostname(value) {
+  if (typeof value !== 'string') return null
+  const host = value.trim().toLowerCase().replace(/\.$/, '')
+  if (host === '' || !/^[a-z0-9.-]+$/.test(host)) return null
+  try {
+    if (new URL(`https://${host}`).hostname !== host) return null
+  } catch {
+    return null
+  }
+  return host
+}
+
+export function isCampusHostname(host) {
+  return host === 'cppu.edu.cn' || host.endsWith('.cppu.edu.cn')
+}
+
+/** The public, read-only boundary endpoint next to a gateway's api_base. */
+export function boundaryURLFromAPIBase(apiBase) {
+  try {
+    return new URL('model-boundaries', apiBase.endsWith('/') ? apiBase : `${apiBase}/`).href
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Turn the gateway's public model-boundaries payload into campus keys for
+ * this provider. `upstreamHost` is authoritative; a missing or malformed
+ * value simply leaves the model in the external (fail-closed) set.
+ */
+export function campusModelKeysFromBoundary(payload, providerID) {
+  if (payload?.schemaVersion !== 1 || !Array.isArray(payload?.models)
+    || typeof providerID !== 'string' || providerID === '') return []
+  const campus = []
+  for (const item of payload.models) {
+    if (typeof item?.id !== 'string' || item.id === '') continue
+    const host = upstreamHostname(item.upstreamHost)
+    if (host !== null && isCampusHostname(host)) campus.push(`${providerID}\u0000${item.id}`)
+  }
+  return campus
+}
+
 /** Read the value at a settings path without invoking property accessors. */
 export function valueAtPath(root, path) {
   if (!Array.isArray(path)) return undefined
@@ -68,8 +111,9 @@ export function createModelBoundary({ sessions, modelDirectories }) {
   let disposed = false
   let checked = false
   let campusProviders = new Set()
+  let campusModels = new Set()
   const listeners = new Set()
-  let snapshot = { ready: false, external: false, provider: null, model: null, externalProviders: [] }
+  let snapshot = { ready: false, external: false, provider: null, model: null, externalModels: [] }
 
   let retainedStops = new Map()
   let stopList = null
@@ -99,11 +143,15 @@ export function createModelBoundary({ sessions, modelDirectories }) {
     } catch { /* scoped directory not available yet */ }
     const current = state?.current ?? null
     const provider = current?.provider ?? null
-    const external = checked && current !== null && provider !== null && !campusProviders.has(provider)
-    const externalProviders = checked && state
-      ? state.groups.map(group => group.id).filter(id => !campusProviders.has(id))
+    const campus = campusProviders.has(provider)
+      || (provider !== null && current !== null && campusModels.has(`${provider}\u0000${current.model}`))
+    const external = checked && current !== null && provider !== null && !campus
+    const externalModels = checked && state
+      ? state.groups.flatMap(group => (group.models ?? [])
+        .filter(model => !campusProviders.has(group.id) && !campusModels.has(`${group.id}\u0000${model.id}`))
+        .map(model => ({ provider: group.id, model: model.id })))
       : []
-    snapshot = { ready: checked, external, provider, model: current?.model ?? null, externalProviders }
+    snapshot = { ready: checked, external, provider, model: current?.model ?? null, externalModels }
     for (const listener of [...listeners]) listener()
   }
 
@@ -133,6 +181,11 @@ export function createModelBoundary({ sessions, modelDirectories }) {
       if (disposed) return
       campusProviders = new Set(providers ?? [])
       checked = true
+      evaluate()
+    },
+    setCampusModelKeys(keys) {
+      if (disposed) return
+      campusModels = new Set(keys ?? [])
       evaluate()
     },
     dispose() {

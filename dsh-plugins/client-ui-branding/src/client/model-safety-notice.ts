@@ -34,9 +34,9 @@ const cssQuoted = value => '"' + String(value).replace(/\\/g, '\\\\').replace(/"
 // The official model-selection component marks each rendered model label with
 // these two data attributes. A CSS-only badge preserves its model name and
 // provider badge for every placement (trigger, menu row and selector row).
-function modelTagCSS(providerIDs) {
-  if (providerIDs.length === 0) return ''
-  const selectors = providerIDs.map(id => `[data-provider-id=${cssQuoted(id)}][data-model-id]::after`).join(',\n')
+function modelTagCSS(models) {
+  if (models.length === 0) return ''
+  const selectors = models.map(({ provider, model }) => `[data-provider-id=${cssQuoted(provider)}][data-model-id=${cssQuoted(model)}]::after`).join(',\n')
   return `${selectors} {
   content: '校外';
   display: inline-block;
@@ -71,7 +71,7 @@ export function ModelSafetyBanner({ boundary }) {
     return () => { frame.style.paddingTop = previous }
   }, [state.external])
 
-  const tagCSS = state.externalProviders.length > 0 ? h('style', { key: 'model-tag-style' }, modelTagCSS(state.externalProviders)) : null
+  const tagCSS = state.externalModels.length > 0 ? h('style', { key: 'model-tag-style' }, modelTagCSS(state.externalModels)) : null
   if (!state.external) return tagCSS
 
   return h(React.Fragment, null,

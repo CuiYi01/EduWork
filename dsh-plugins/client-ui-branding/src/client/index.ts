@@ -5,7 +5,9 @@ import { installProductIdentity } from './product-identity.js'
 import { bindDesktopAction, bindSettingsOpenAction } from './desktop-actions.js'
 import { registerSettingsIcons } from './settings-icons.js'
 import { ModelSafetyBanner, ModelSafetyComposerHint } from './model-safety-notice.js'
-import { campusProviderIDsFromSettings, createModelBoundary } from '../model-safety-boundary.js'
+import {
+  boundaryURLFromAPIBase, campusModelKeysFromBoundary, campusProviderIDsFromSettings, createModelBoundary,
+} from '../model-safety-boundary.js'
 
 export const inject = ['slots', 'theme', 'sessions', 'configForms']
 
@@ -226,6 +228,37 @@ export function apply(ctx) {
     surface.effect(() => () => boundary.dispose(), 'jdwork: model-safety boundary')
     const described = ctx.configForms.describe()
     let refreshGeneration = 0
+    let boundaryFetchKey = ''
+    let boundaryFetchGeneration = 0
+    const refreshGatewayBoundaries = (profiles) => {
+      const targets = (profiles ?? [])
+        .filter(profile => typeof profile?.providerID === 'string' && profile.providerID !== ''
+          && typeof profile.baseURL === 'string' && profile.baseURL !== '')
+        .map(profile => ({ provider: profile.providerID, url: boundaryURLFromAPIBase(profile.baseURL) }))
+        .filter(target => target.url !== null)
+      const key = JSON.stringify(targets.map(target => [target.provider, target.url]))
+      if (key === boundaryFetchKey) return
+      boundaryFetchKey = key
+      const fetchGeneration = ++boundaryFetchGeneration
+      if (targets.length === 0) { boundary.setCampusModelKeys([]); return }
+      const readBoundary = async target => {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 2500)
+        try {
+          const response = await fetch(target.url, { cache: 'no-store', signal: controller.signal })
+          if (!response.ok) return []
+          return campusModelKeysFromBoundary(await response.json(), target.provider)
+        } catch {
+          return []
+        } finally {
+          clearTimeout(timer)
+        }
+      }
+      void Promise.all(targets.map(readBoundary)).then(groups => {
+        if (fetchGeneration !== boundaryFetchGeneration) return
+        boundary.setCampusModelKeys(groups.flat())
+      })
+    }
     const refreshProviderSources = () => {
       const generation = ++refreshGeneration
       Promise.resolve()
@@ -243,11 +276,13 @@ export function apply(ctx) {
           const view = described.getSnapshot().view
           const entries = declared?.ok === true ? declared.value : []
           boundary.setCampusProviders(campusProviderIDsFromSettings(entries, view?.namespaces, managedProviderIDs))
+          refreshGatewayBoundaries(management.value?.profiles)
         })
         .catch(error => {
           if (generation !== refreshGeneration) return
           // 无法确认时按校外处理，避免漏掉提示。
           boundary.setCampusProviders([])
+          boundary.setCampusModelKeys([])
           console.warn('[eduwork] model API source classification unavailable', error)
         })
     }
