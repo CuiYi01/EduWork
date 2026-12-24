@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isDsh020, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
+import { isDsh020, isDsh030Public, isDsh030PublicInput, rebuiltDshPeers, rebuiltDshPeerRange, qualifiedDesktopBaseline } from '../dsh-compatibility.mjs'
 
 test('API family matching accepts subsequent candidates without accepting another minor or invalid versions', () => {
   for (const version of ['0.2.0-rc.1', '0.2.0-rc.3', '0.2.0', '0.2.1', '0.2.1-rc.1', '0.2.0+build.1']) assert.equal(isDsh020(version), true)
@@ -43,4 +43,16 @@ test('broader peer ranges do not qualify an unknown or mixed desktop kernel', ()
   baseline.native = false
   assert.equal(qualifiedDesktopBaseline(identity).native, true)
   for (const invalid of [{ ...identity, dshCommit: 'wrong' }, { ...identity, dshVersion: '0.2.0-rc.3' }, {}, undefined, { dshVersion: '__proto__' }]) assert.equal(qualifiedDesktopBaseline(invalid), undefined)
+})
+
+test('the JDwork institution identity qualifies for the DSH 0.3 public npm-plugin desktop checks', () => {
+  const identity = {
+    kind: 'eduwork-web', distribution: 'jdwork', published: false, pluginMode: 'npm', runtimeMode: 'npm',
+    dshVersion: '0.3.0-rc.4', dshCommit: '22a53e17f6b4c38096bfa655da76c46f2f9887b3',
+    pluginInstallLockSHA256: 'a'.repeat(64), externalPackages: [{ source: 'npm' }], automaticUpdates: true,
+    version: '0.1.0-dev.20261224.1', sourceRelease: false, sourceAlpha: true, releaseChannel: 'development',
+  }
+  assert.equal(isDsh030PublicInput(identity), true)
+  assert.equal(isDsh030Public(identity), true)
+  assert.equal(isDsh030PublicInput({ ...identity, distribution: 'other' }), false)
 })

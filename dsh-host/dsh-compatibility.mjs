@@ -74,7 +74,8 @@ export function mediaEnvironmentRelativePath(identity) {
 // The ordinary assembler verifies the complete npm inventory before installing
 // the Host. A development profile, even with npm plugins, cannot be promoted.
 export function isDsh030PublicInput(identity) {
-  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web' && identity.distribution === 'eduwork'
+  return isDsh030Runtime(identity) && identity.kind === 'eduwork-web'
+    && (identity.distribution === 'eduwork' || identity.distribution === 'jdwork')
     && identity.developmentOnly === undefined && identity.published === false
     && identity.pluginMode === 'npm' && identity.runtimeMode === 'npm'
     && /^[0-9a-f]{64}$/.test(identity.pluginInstallLockSHA256)
