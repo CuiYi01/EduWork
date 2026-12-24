@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T02:26:44.439Z",
-  "fileSetSHA256": "9a5187913cec4a35860a9a975239fa58f972da19772f930ef7957627f1c3432e",
+  "createdAt": "2026-12-24T02:27:47.256Z",
+  "fileSetSHA256": "48cc1c15f0d7a8fe5ff63ea6d12a5ae432b036833ee84cee48187dd25a33dbf9",
   "files": [
     {
       "path": ".gitattributes",
@@ -7677,7 +7677,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/authorization-scope.js",
-      "sha256": "a0401253979a261577c331ae91d97b344acca0ea3b6d58fb38a0fd38b2ced7e4"
+      "sha256": "ccc34f9aa989683b034e3836a56e775290044bd8d3cf646fa62c9724599d536b"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/core.js",
@@ -7685,11 +7685,11 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/index.js",
-      "sha256": "4fc641550ed948d1b7f5a97eccf7721bbe1682fecd001f83dd4473774f5995d3"
+      "sha256": "e3a069875005fde7d270459ce163e27bb2d308180ae030d0e0b0415515ff5a57"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/transform-adapter.js",
-      "sha256": "14a303f77eac78c3d63463c2cb73fd3b7cd54ba4a54f3b73e6e4cf6c4c71a36b"
+      "sha256": "e8e4591a10bc678c7f17648471d8f3d9e448bb0a099fed2e366adb152a9102cd"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/transforms.js",
