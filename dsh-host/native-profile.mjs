@@ -360,6 +360,18 @@ export async function writeNativeProfile({ profile, home, installation, bundles,
     }
     savedManifest.eduwork = { ...savedManifest.eduwork, optionalBundles: [...new Set([...provisioned, ...optionalBundles])] }
   }
+  // JDwork 0.5 tool-slim migration: mail and literature were default-enabled
+  // by the old profile, so their saved activation would otherwise outlive the
+  // new opt-in default forever. This runs once for an edition that actually
+  // marks them default-disabled; a marker preserves future manual re-enables.
+  const leanOptionalBundles = ['@eduwork/dsh-mail', '@eduwork/dsh-literature'].filter(name =>
+    optionalBundles.includes(name) && disabledByDefaultBundles.includes(name))
+  if (leanOptionalBundles.length && savedManifest.eduwork?.leanToolProfile20261224 !== true) {
+    for (let index = savedBundles.length - 1; index >= 0; index--) {
+      if (leanOptionalBundles.includes(savedBundles[index])) savedBundles.splice(index, 1)
+    }
+    savedManifest.eduwork = { ...savedManifest.eduwork, leanToolProfile20261224: true }
+  }
   // After the defaults above: a retired install keeps the activation it had.
   // Startup goes on without retiring anything when the lockfile is unreadable.
   let lock, retired = []
