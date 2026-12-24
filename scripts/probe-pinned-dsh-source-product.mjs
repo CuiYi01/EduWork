@@ -35,7 +35,6 @@ const notifications = new TaskNotifications({ foreground: () => false, show() {}
 let directoryRequests = 0
 const bridge = await startNativeBridge({ vault, pickDirectory: async () => { directoryRequests++; return workspace }, attention: body => notifications.handle(body), openExternal() { throw new Error('Unexpected external navigation in synthetic probe') } })
 const { DesktopHostProcess } = await import(pathToFileURL(join(hostRoot, 'host-process.mjs')).href)
-const { authenticateWebHost } = await import(pathToFileURL(join(hostRoot, 'web-document.mjs')).href)
 let host
 const logs = []
 const report = { success: false, scope: 'assembled source product; synthetic credentials; no source import hooks', boots: [], rpc: [] }
@@ -55,11 +54,13 @@ try {
   } finally { await store.close() }
   for (const round of [1, 2]) {
     const prepared = await prepareProductProfile({ product, home, shell: 'electron', userConfig: config })
-    host = new DesktopHostProcess(process.execPath, join(product, 'd'), prepared.profile, undefined,
-      { ...process.env, ...prepared.environment }, undefined, undefined, undefined, undefined,
+    host = new DesktopHostProcess(process.execPath, join(product, 'd'), prepared.profile,
+      { environment: { ...process.env, ...prepared.environment } },
       { bootstrap: bridge.bootstrap, onLog: line => logs.push(line) })
     const ready = await host.start(), origin = new URL(ready.url).origin
-    const cookie = await authenticateWebHost(ready.url)
+    const cookie = ready.authenticationCookie
+    assert.equal(ready.url, origin + '/')
+    assert(/^dsh-desktop-session=[A-Za-z0-9_-]{43}$/.test(cookie), 'Expected an authenticated parent session')
     const rpc = async (method, args = {}) => {
       const rpcId = randomUUID()
       const response = await fetch(origin + '/api/' + method, { method: 'POST',
@@ -145,9 +146,24 @@ try {
       assert.ok(plugins.some(row => row.patchId === id && row.enabled && row.fiberPhase === 'active'), `Literature plugin not active: ${id}`)
     }
     assert.ok(plugins.some(row => row.patchId === 'eduwork-annotation' && row.enabled && row.fiberPhase === 'active'), 'Published annotation plugin did not activate')
-    // A fresh product profile must offer the shipped package without activating
-    // it. Exercise the native switch and the panel's real HTTP selection API;
-    // the second boot must preserve both opt-out and individual skill choices.
+    // Verify optional bundles in a clean profile and after restart.
+    const diagram = '@eduwork/dsh-diagram'
+    const drawing = (await rpc('pluginManager/listBundles')).find(row => row.name === diagram)
+    assert.equal(drawing?.availability, 'installation')
+    assert.equal(drawing.enabled, false)
+    assert.ok(!plugins.some(row => row.patchId === 'dsh-diagram' && row.enabled))
+    if (round === 1) {
+      assert.equal((await rpc('pluginManager/setBundleEnabled', { name: diagram, enabled: true })).application, 'applied')
+      assert.ok((await rpc('pluginManager/listPlugins')).some(row =>
+        row.patchId === 'dsh-diagram' && row.enabled && row.fiberPhase === 'active'))
+      const canvas = await fetch(origin + '/dsh-diagram/runtime/index.html', { headers: { cookie } })
+      assert.equal(canvas.status, 200)
+      assert.equal(await canvas.text(), await readFile(join(product, 'd/node_modules', diagram, 'vendor/drawio/index.html'), 'utf8'))
+      assert.equal((await rpc('pluginManager/setBundleEnabled', { name: diagram, enabled: false })).application, 'applied')
+      assert.ok(!(await rpc('pluginManager/listPlugins')).some(row => row.patchId === 'dsh-diagram' && row.enabled))
+    }
+    report.diagram = ['shipped-installation', 'default-off', 'native-toggle', 'canvas-bytes', 'unload', ...(round === 2 ? ['restart-persistence'] : [])]
+
     const verymath = '@eduwork/dsh-verymath'
     const shipped = (await rpc('pluginManager/listBundles')).find(row => row.name === verymath)
     assert.equal(shipped?.availability, 'installation', 'VeryMath must come from the product, not a manual profile install')

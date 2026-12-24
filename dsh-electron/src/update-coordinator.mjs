@@ -69,10 +69,11 @@ export function updateCoordinator({software,content,version,onRestart,onPolicy,b
           if(!software)await onPolicy?.(policy)
           if(result)migration?.state(result.update)
           await content.selectPolicy(policy)
+          if(result?.update?.channelChecked)background(content.check({retryFailed:true}))
           return result?merge(result):snapshot()
         } finally {switching=false}
       }
-      if(action==='download-update'&&content.snapshot().state==='available')background(content.download())
+      if(action==='download-update'&&!software?.manualDownload&&content.snapshot().state==='available')background(content.download())
       if(!software)throw Error('未配置软件更新')
       if(action==='install-update') {
         if(!await beforeInstall())return snapshot()

@@ -8,11 +8,11 @@
 
 <div align="center">
 
-[![License: MulanPSL-2.0](https://img.shields.io/badge/license-MulanPSL--2.0-3DA66B?style=flat-square)](LICENSE) [![DSH: 0.2.2-rc.3](https://img.shields.io/badge/DSH-0.2.2--rc.3-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.3) [![Platform: Windows x64 / macOS arm64 / x64](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20arm64%20%2F%20x64-9f2636?style=flat-square)](#installation-and-use)
+[![License: MulanPSL-2.0](https://img.shields.io/badge/license-MulanPSL--2.0-3DA66B?style=flat-square)](LICENSE) [![DSH: 0.3.0-rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.4-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) [![Platform: Windows x64 / macOS arm64 / x64](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20arm64%20%2F%20x64-9f2636?style=flat-square)](#installation-and-use)
 
 [简体中文](README.md) | **English**
 
-[Website](https://ecnu.github.io/EduWork/?lang=en) · [Bundled plugins](#bundled-plugins) · [Installation & use](#installation-and-use) · [Data & privacy](#data-and-privacy) · [Documentation](#documentation) · [Roadmap discussion](https://github.com/ECNU/EduWork/issues/95)
+[Website](https://ecnu.github.io/EduWork/?lang=en) · [Bundled plugins](#bundled-plugins) · [Installation & use](#installation-and-use) · [Data & privacy](#data-and-privacy) · [Documentation](#documentation) · [Citation](#citation) · [Roadmap discussion](https://github.com/ECNU/EduWork/issues/95)
 
 </div>
 
@@ -42,6 +42,7 @@ These plugins ship with the public desktop edition. Under **Plugins → EduWork 
 | [Response annotations](packages/dsh-annotation/README_EN.md) | Comment on selected passages, keep numbered references and send multiple annotations together using DSH’s composer and drafts. |
 | [Side chat](packages/dsh-side-chat/README_EN.md) | Ask follow-up questions from a message or selection with a snapshot of the source history. Side chats run separately, archive on close and optionally integrate with annotations. |
 | [Decision tools](packages/dsh-decision/README_EN.md) | Classify, estimate condition probabilities and score against rubrics through a SystemOne service, with a companion skill. Configure the endpoint, model and authentication before enabling it. |
+| [Diagrams (draw.io)](packages/dsh-diagram/README_EN.md) | Edit .drawio files offline in the sidebar and ask the agent to check layouts or export PNG, SVG or PDF files. Disabled by default. Enable it in Plugins. |
 | [VeryMath research](packages/dsh-verymath/README_EN.md) | Select official mathematics workflows, check environments, manage a glossary and explore paper dependency graphs. Disabled by default; enable it in Plugins and choose individual skills. |
 | [Literature search](packages/dsh-literature/README_EN.md) | Search DBLP and arXiv, retrieve BibTeX and available full text, and bring research sources into your next task. |
 | [Local memory](packages/dsh-memory/README_EN.md) | Manage local memory and search past conversations so new tasks can pick up existing context. Memories are managed on your machine. |
@@ -51,7 +52,7 @@ These plugins ship with the public desktop edition. Under **Plugins → EduWork 
 | [External agents](packages/dsh-external-agents/README_EN.md) | Connect local Codex, Cursor or other ACP agents and delegate tasks from a conversation. Disabled by default; enable it and configure connections from the Plugins page. |
 | [Remote access](packages/dsh-remote-access/README_EN.md) | Pair a phone or another computer to continue a desktop conversation and handle approvals in its browser. Configure and test a relay first; institutional editions can provide a relay and account sign-in. |
 | [Message editing](packages/dsh-message-edit/README_EN.md) | Edit a sent message and continue from that turn, keeping the original conversation in the archive. Initially enabled; disable it in Plugins. |
-| [Automatic approval](packages/dsh-auto-approval/README_EN.md) | Review command and file-tool escalation requests under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset. |
+| [Automatic approval](packages/dsh-auto-approval/README_EN.md) | Review command and file-tool escalation requests and the browser's and calendar's confirmations under a dedicated permission preset, asking you when uncertain. Disabled by default; requires a decision service and permission preset. |
 <!-- END GENERATED PLUGINS -->
 
 Plugins are also maintained as independent npm packages for compatible DSH applications. Configure external models, mailboxes and media services as needed; the public edition does not include model credits or private credentials.
@@ -70,6 +71,8 @@ Download the appropriate desktop package from the [latest stable release](https:
 
 - **Windows**: download `setup.zip`, extract it, run the installer and choose a new writable directory. Alternatively, extract the complete Electron ZIP and run `EduWork-Electron.exe`, keeping all accompanying resources.
 - **macOS**: choose the arm64 or x64 DMG for your processor and drag the app into Applications. A matching ZIP is also available. See the [macOS guide](docs/MACOS.md) for first-launch security prompts.
+
+- **Linux x86_64 preview** — Pick a preview with an AppImage from [Releases](https://github.com/ECNU/EduWork/releases). Download the image and matching `.sha256` file. Run `sha256sum -c <checksum-file>`, then `chmod +x <AppImage-file>` and launch it. See [Linux requirements](docs/BUILD.md#linux-x64-appimage) for keyring and user namespace support. Check the selected channel under Settings → About. Quit the old version before running a new download. Conversations and settings stay in your user directory.
 
 The Source code downloads are source archives, not desktop installers. See the [build guide](docs/BUILD.md) to run from source.
 
@@ -133,6 +136,21 @@ Conversations, workspace references and memories are managed locally. The public
 **Normal service calls still use the network.** Remote models, search, mail, media and other online tools receive the data needed for the task. Model adapters may still send request identifiers used by the selected protocol; this policy does not change normal API requests or guarantee anonymity. The selected service's data policies apply. Review the behavior of any plugins you add or distribution changes you make.
 
 **You decide whether to share diagnostic files.** Exporting a diagnostic ZIP or session log does not automatically submit it to maintainers. Session logs may contain conversations and tool results, so review them before sharing; see the [user guide](docs/USER_GUIDE.md#故障诊断). When moving to another computer, copy workspace files outside the client directory separately. Screenshots use demo materials.
+
+## Citation
+
+If you use EduWork in your research, you can cite it with the following BibTeX entry. To help others reproduce your work, please mention the version you used in your paper.
+
+```bibtex
+@misc{eduwork2026,
+  author       = {{East China Normal University}},
+  title        = {{EduWork}},
+  year         = {2026},
+  publisher    = {GitHub},
+  journal      = {GitHub repository},
+  howpublished = {\url{https://github.com/ECNU/EduWork}}
+}
+```
 
 <a id="acknowledgments-and-license"></a>
 

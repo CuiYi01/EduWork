@@ -12,10 +12,12 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { EncryptedVault, startNativeBridge } from './native-vault.mjs'
 import { DesktopDirectoryPicker } from './directory-picker.mjs'
-import { prepareProductProfile } from './product-profile.mjs'
+import { checkDesktopHomeOwner, prepareProductProfile } from './product-profile.mjs'
 import { DesktopLifecycle } from './lifecycle.mjs'
 import { DesktopExit } from './desktop-exit.mjs'
 import { loadUserConfig } from './user-config.mjs'
+import { isDsh020, isDsh030Development } from './dsh-compatibility.mjs'
+import { warmStartupFiles } from './startup-files.mjs'
 import { openConfigurationFile } from './configuration-files.mjs'
 import { desktopPaths } from './desktop-paths.mjs'
 import { firstRunPending, firstRunPendingSync, firstRunDialogs, resolveFirstRunData } from './first-run.mjs'
@@ -37,6 +39,7 @@ import { startupLaunchMessage } from './startup-presentation.mjs'
 import { startPortableUpdates, portableStartupUpdateConfiguration, resolveUpdateConfiguration } from './portable-updates.mjs'
 import { startMacSparkleUpdates, editableMacUpdateConfiguration } from './mac-sparkle-updates.mjs'
 import { startInstalledUpdates } from './installed-updates.mjs'
+import { linuxReleaseChecks, startLinuxUpdates } from './linux-updates.mjs'
 import { softwareUpdateControl, updatesWhenEnabled } from './software-update-control.mjs'
 import { workbenchAction } from './workbench-support.mjs'
 import { desktopLogger } from './desktop-log.mjs'
@@ -51,7 +54,7 @@ import { configureDesktopRelaunch } from './desktop-restart.mjs'
 import { attachAppActivation, attachTrayActivation, attachWindowVisibility, showDesktopWindows } from './window-visibility.mjs'
 import { applyHostGitIdentity } from './host-git-identity.mjs'
 import { installFromDmg } from './installer-cleanup.mjs'
-import { startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
+import { requireCredentialStorage, startupDiagnostic, startupFailureDialog } from './startup-failure.mjs'
 import { createSettingsOpenRequest } from './settings-open-request.mjs'
 import { repairWorkspaceAccess } from './workspace-access.mjs'
 
@@ -303,7 +306,8 @@ export async function resolveInstalledFirstRun() {
       return await resolveInstalledMigration({ ...pendingInstalledMigration,
         targetRoot: paths.userRoot, version: settings.productVersion,
         ...installedMigrationDialogs(options => dialog.showMessageBox(options)),
-        useProgress: run => withMigrationProgress(BrowserWindow, run), finish: finishPortableImport })
+        useProgress: run => withMigrationProgress(BrowserWindow, run),
+        createTarget: () => mkdir(paths.userData, { recursive: true }), finish: finishPortableImport })
     } finally { firstRunInProgress = false }
   }
   if (!await firstRunPending({ userRoot: paths.userRoot, dataLayout: settings.dataLayout })) return { action: 'reuse' }
@@ -391,11 +395,21 @@ async function prepareDesktop() {
   if (appearance.dock) app.dock.setIcon(appearance.dock)
   if (migrationLaunch) showStartupProgress(startupLaunchMessage(migrationLaunch))
   if (!isAbsolute(paths.config)) throw new Error('EDUWORK_CONFIG_FILE must be an absolute path')
+  // Configuration startup may seed a file or rotate its backup. Check the
+  // edition first and recheck it in prepareProductProfile after any import.
+  const identity = JSON.parse(await readFile(join(paths.product, 'assembly.json'), 'utf8'))
+  if (identity.distribution !== settings.distribution) throw new Error('Desktop and product editions do not match')
+  await checkDesktopHomeOwner({ home: paths.home, shell: 'electron', distribution: identity.distribution })
+  check()
   // Portable Windows keeps its editable config inside the program directory;
   // Linux, macOS and the installed layout need the user copy seeded before first use.
   if (settings.configurationOwnership === 'user' && (process.platform === 'darwin' || process.platform === 'linux' || settings.dataLayout === 'installed'))
     await initializeUserConfig({ product: paths.product, config: paths.config })
-  const identity = JSON.parse(await readFile(join(paths.product,'assembly.json'),'utf8'))
+  if (isDsh030Development(identity)) {
+    void warmStartupFiles({ product: paths.product, userData: paths.userData, version: identity.version,
+      dataLayout: settings.dataLayout,
+      cancelled: () => startupCancelled || isQuitting() }).catch(() => {})
+  }
   publisher = await publisherBootstrap({ ownership: settings.configurationOwnership, product: paths.product,
     distribution: settings.distribution, version: settings.productVersion, configPath: paths.config, dataRoot: paths.updateDataRoot, identity,
     deferSkillsSource: Boolean(migrationLaunch?.healthFile),
@@ -426,6 +440,20 @@ async function prepareDesktop() {
       return result.response===0?'enable':'disabled'
     }})
   user=loadUserConfig(paths.config)
+  // safeStorage must see the same application name as the vault. Signed
+  // content cannot change the brand. Check before starting either trial.
+  if (user.product.name) {
+    settings.productName = user.product.name
+    applyDesktopBrand(app, process.platform, settings)
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.setTitle(user.product.name)
+      try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
+    }
+    refreshTray()
+  }
+  check()
+  requireCredentialStorage(safeStorage)
+  check()
   const updateDefaults = process.platform === 'win32'
     ? portableStartupUpdateConfiguration({platform:process.platform,dataLayout:settings.dataLayout,defaults:updateSourceDefaults,updates:user.updates,prior:priorUpdates,version:settings.productVersion,distribution:settings.distribution})
     : editableMacUpdateConfiguration({defaults:settings.updates,updates:user.updates,feeds:settings.macSparkle?.feeds,version:settings.productVersion})
@@ -448,25 +476,33 @@ async function prepareDesktop() {
     await mkdir(join(paths.updateDataRoot,'state'),{recursive:true})
     await writeFile(join(paths.updateDataRoot,'state/update-preferences.json'),JSON.stringify({schemaVersion:1,policy,source:'user'}))
   }
-  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({ settings,
+  // Static feeds name installers after the packaged product, independent of the display name.
+  const installerSource = !process.env.EDUWORK_DESKTOP_TEST_DATA_ROOT && portableInstallerSource({
+    settings: { ...settings, productName: packagedProductName },
     effective: portableStartupUpdateConfiguration({ dataLayout: settings.dataLayout, defaults: updateSourceDefaults,
       updates: updatesWhenEnabled(user.updates), prior: priorUpdates, version: settings.productVersion, distribution: settings.distribution }), bundled: settings.updates, publisher: trustedUpdates?.updates })
   let migration
-  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,
+  const manualLinux = process.platform === 'linux' && linuxReleaseChecks(settings, user.updates)
+  const software = await softwareUpdateControl({dataRoot:paths.updateDataRoot,version:settings.productVersion,manualDownload:manualLinux,
     policy:contentUpdates.policy,defaultEnabled:user.updates.provider!=='disabled',
-    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
-    start:({policy,applyScheduled})=>process.platform==='darwin'
+    supported:process.platform==='darwin'?settings.macSparkle?.enabled===true:manualLinux || process.platform==='win32' && (settings.dataLayout!=='installed' || existsSync(join(process.resourcesPath,'app-update.yml'))),onPolicy:saveUpdatePolicy,
+    start:({policy,applyScheduled})=>manualLinux
+      ? startLinuxUpdates({ version: settings.productVersion, policy, onPolicy: saveUpdatePolicy,
+        fetcher: (url, options) => net.fetch(url, options), openExternal: url => shell.openExternal(url) })
+      : process.platform==='darwin'
       ? startMacSparkleUpdates({appPath:app.getAppPath(),version:settings.productVersion,enabled:true,
         feeds:effectiveUpdateDefaults.macFeeds,policy,onPolicy:saveUpdatePolicy})
       : settings.dataLayout==='installed'
         ? import('./update-coordinator.ts').then(({ DesktopUpdateCoordinator }) => startInstalledUpdates({
           app, resourcesPath:process.resourcesPath, version:settings.productVersion, policy, onPolicy:saveUpdatePolicy,
+          previewChannel: isDsh020(identity.dshVersion) ? 'nightly' : 'develop',
+          feedLayout: settings.installedFeedLayout,
           Coordinator:DesktopUpdateCoordinator,
           stopBeforeInstall:()=>desktopExit.prepareInstaller(()=>stopDesktopForExit({beforeInstall:true,requireGraceful:true,
             activeBeforeConfirmation:installTasksBeforeConfirmation}),reportUpdateStopFailure),
         }))
       : startPortableUpdates({root:paths.root,updates:updatesWhenEnabled(user.updates),defaults:updateSourceDefaults,
-        version:settings.productVersion,distribution:settings.distribution,productName:settings.productName,
+        version:settings.productVersion,distribution:settings.distribution,productName:packagedProductName,
         applyScheduled,onQuit:()=>desktopExit.handoff()})})
   softwareUpdates = software
   if (installerSource) {
@@ -517,19 +553,9 @@ async function prepareDesktop() {
       return confirmQuit()
     },onPolicy:saveUpdatePolicy})
   if(portableUpdates)lifecycle.trackBridge(portableUpdates)
-  if (user.product.name) {
-    settings.productName = user.product.name
-    applyDesktopBrand(app, process.platform, settings)
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.setTitle(user.product.name)
-      try { mainWindow.webContents.send('eduwork:boot-brand', desktopBootBrand()) } catch { /* BootPage only */ }
-    }
-    refreshTray()
-  }
   await writeMigrationHealth(migrationLaunch,'starting',startupLaunchMessage(migrationLaunch))
   await importLegacyData({root:paths.root,targetHome:paths.home,launch:migrationLaunch,onProgress:progress=>
     writeMigrationHealth(migrationLaunch,'importing',`正在复制历史文件 ${progress.copied}/${progress.total}`)})
-  if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend?.() === 'basic_text')) throw new Error('System credential encryption is unavailable')
   let launch = {}
   // A private development profile is optional and never copied into a release.
   // Explicitly opt in at launch; do not discover account files elsewhere.
@@ -839,7 +865,7 @@ export async function showDesktopFailure(error, nativeRecovery) {
         const requiredContent = contentUpdates.configurationFeed ?? contentUpdates
         await requiredContent.importOffline(bytes, { retryFailed: true })
         if (!isQuitting()) await restartDesktop()
-      } else if (failure.needsConfiguration && response === 3 && paths.logs) {
+      } else if (response === failure.logsButton && paths.logs) {
         const error = await shell.openPath(paths.logs)
         if (error) throw Error(error)
       } else if (failure.executable && response === 2) {

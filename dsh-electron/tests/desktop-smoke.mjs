@@ -9,7 +9,7 @@ import { selectSidebarBrowser, assertSidebarBrowserSettings, launchWaitOptions }
 
 const { values } = parseArgs({ options: {
   product: { type: 'string' }, cdp: { type: 'string' }, evidence: { type: 'string' }, 'data-root': { type: 'string' },
-  'launch-only': { type: 'boolean', default: false }, 'launch-deadline-ms': { type: 'string' },
+  'linux-release-checks': { type: 'boolean' }, 'launch-only': { type: 'boolean', default: false }, 'launch-deadline-ms': { type: 'string' },
   shell: { type: 'string', default: 'electron' },
 } })
 const launchDeadline = values['launch-deadline-ms']
@@ -50,7 +50,8 @@ try {
   // its preload is still requesting the Host can destroy the IPC sender frame.
   await page.waitForLoadState('domcontentloaded', launchWaitOptions(launchDeadline))
   if (!values['launch-only']) {
-  await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor()
+  phase = 'settings-ready'
+  await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor(launchWaitOptions(launchDeadline))
   // The user guide's first-run tour can cover the window at any moment.
   await page.addLocatorHandler(page.locator('#eduwork-user-guide-tour'), tour => tour.getByRole('button', { name: /^(跳过|Skip)$/ }).click())
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -102,6 +103,15 @@ try {
     // Settings list a plugin only once it runs; the browser's has its own row rather than a generated form.
     const sidebar = sidebarBrowser ? assertSidebarBrowserSettings(sidebarBrowser, result.namespaces) : null
     return { namespaces: result.namespaces.map(row => row.ns), sidebarBrowser: sidebar }
+  })
+  if (values['linux-release-checks']) await check('linux-manual-update-panel', async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('eduwork:open-updates')))
+    const panel = page.locator('[data-eduwork-update-panel]').filter({hasText: 'AppImage'})
+    await panel.waitFor({state: 'visible'})
+    assert.equal(await panel.getByRole('radio').count(), 2)
+    assert.match(await panel.innerText(), /GitHub/)
+    await page.locator('[data-update-close]').click()
+    return { manualDownload: true, channels: 2 }
   })
   if (!values['launch-only']) {
   await check('isolated-native-credentials', async () => {

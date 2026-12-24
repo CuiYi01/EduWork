@@ -7,7 +7,7 @@
 | 场景 | 入口 | 产物 |
 | --- | --- | --- |
 | 本机开发 | `node scripts/local-desktop-pipeline.mjs` | 当前平台的开发包，可选择安装 |
-| Linux 原型 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
+| Linux x64 | `node scripts/ci-eduwork-linux-release.mjs` | Linux x64 AppImage 与校验和 |
 | main 产品输入更新后的 CI | `development-desktop.yml` | 双平台开发包 artifact |
 | feature 分支验证 | 手动运行 `development-desktop.yml`，选择分支和 `platform` | 所选平台的开发包与验收报告 artifact |
 | 手动候选 | `desktop-candidates.yml`，选择 `node` | 双平台候选 artifact；经授权可发布 GitHub Release |
@@ -48,7 +48,7 @@ PR 和 main push 共用 `scripts/ci-changes.mjs` 判断变更范围。普通文�
 
 仅接受[扩展目录](../dsh-plugins/client-ui-extensions/lib/catalog.js)中且已取得 npm 精确锁的包名及布尔值。未指定时沿用目录默认值；排除的包不会显示。用户可在“插件 → EduWork 扩展”中随时启停。默认值只初始化尚无选择的功能，不覆盖已有用户的启停状态；设置页中的邮箱收取、远控连接、桌宠显示等开关保持独立。装配回执记录 `optionalBundles`、`disabledByDefaultBundles`，不修改已发布 npm 包的内容。
 
-准备 Git、Node.js 24.22.1 和 Go 1.26.6。Windows 还需 Visual Studio 2022 Build Tools、x64 C++ 工具链、Windows SDK SignTool 和 VC++ Redist 输入；macOS 需 Xcode Command Line Tools 和 Python 3.10 或更新版本来制作 DMG。构建机要能访问锁定的 npm、GitHub 和原生资源。当前 Mac 为 macOS 27.0；macOS 15.4.1 与 27.0 的 Apple Silicon 候选装配和启动已有验证记录，实际覆盖范围以各次回执为准。
+准备 Git、Node.js 24.22.3 和 Go 1.26.6。Windows 还需 Visual Studio 2022 Build Tools、x64 C++ 工具链、Windows SDK SignTool 和 VC++ Redist 输入；macOS 需 Xcode Command Line Tools 和 Python 3.10 或更新版本来制作 DMG。构建机要能访问锁定的 npm、GitHub 和原生资源。当前 Mac 为 macOS 27.0；macOS 15.4.1 与 27.0 的 Apple Silicon 候选装配和启动已有验证记录，实际覆盖范围以各次回执为准。
 
 Node 安全版本以 [运行时清单](../dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json) 为准；构建机、随包 Node 和 Host 回执必须匹配。升级 Node 后需重新准备 Host 与桌面壳，不能复用旧版本回执。下载资源继续核对清单中的官方 SHA-256，整包验收会再次检查实际携带的 Node 版本。机构仓升级公版锁时，也要同步其构建机与 CI 的 Node 版本。
 
@@ -60,7 +60,13 @@ node scripts/local-desktop-pipeline.mjs
 
 入口从 `source-receipt.json` 取得基础版本并生成开发版，构建、检查并安装当前平台应用。`--skip-install` 只构建，`--install-root <目录>` 改变安装位置，`--workspace <目录>` 指定构建工作区。
 
-Linux x64 AppImage 原型使用相同的锁定源码和 Electron shell，产物为 `EduWork-<版本>-linux-x86_64.AppImage` 及其 `.sha256` 文件。AppImage 打包工具按 `config/appimage.lock.json` 下载并校验；Linux 暂不启用软件更新，也不计入 Windows 与 macOS 发布门槛：
+### Linux x64 AppImage
+
+公版候选工作流选择 `with-linux` 时，在原有 Windows 和两种 macOS 架构之外构建 Linux x64。默认 `both` 范围不变。单选 `linux` 可独立诊断，不能单独发布。选择 Linux 后必须通过 Ubuntu 24.04 实机首启及沙箱验收，发布任务核对同一提交、版本、DSH、说明、校验和和验收记录。未发布的隔离开发构建不启用版本查询。
+
+公版 Linux 发布包通过 GitHub 公开 API 匿名查询所选渠道。稳定版只检查正式标签，开发预览只检查 `dev.YYYYMMDD.N` 预发布。只提示版本号更高且有完整 AppImage 和校验文件的版本，用户点击后打开对应的 GitHub 发行页。关闭软件检查不会停用配置或技能更新。
+
+使用锁定源码和 Electron shell，产物为 `EduWork-<版本>-linux-x86_64.AppImage` 及其 `.sha256` 文件。AppImage 打包工具按 `config/appimage.lock.json` 下载并校验；Linux 由用户下载后手动运行新版。下列命令仅构建隔离开发包。
 
 ```sh
 node scripts/ci-eduwork-linux-release.mjs \
@@ -103,7 +109,7 @@ macOS 启动验收从启动应用到显示「新建会话」和产品标题共�
 
 当前内核、迁移规则及保留的适配见 [DSH 0.2.2 集成说明](CORE-022.md)。
 
-本机开发包、自动开发包和手动候选的 Node 入口都按 `config/desktop-build.json` 选择同一锁定组合：从已校验的 npm 包准备 DSH `0.2.2-rc.3` Runtime 和十二个独立插件包，从锁定的上游提交构建 Host、Electron 壳，并构建产品专属扩展，然后安装平台原生资源、打包并启动归档中的应用。独立插件不在产品装配时重建或覆盖；其版本、来源与内容校验见[包维护与发布](PACKAGES.md#客户端装配)。保留的 PowerShell 候选也使用该组合；Node 负责阶段依赖、缓存和回执，不调用 PowerShell 脚本。[流程图](assets/build-pipeline.svg)和[流水线提案](proposals/build-pipeline-stages/README.md)给出阶段关系。
+本机开发包、自动开发包和手动候选的 Node 入口都按 `config/desktop-build.json` 选择同一锁定组合：从已校验的 npm 包准备 DSH `0.3.0-rc.4` Runtime 和 18 个独立插件包，从锁定的上游提交构建 Host、Electron 壳，并构建产品专属扩展，然后安装平台原生资源、打包并启动归档中的应用。独立插件不在产品装配时重建或覆盖；其版本、来源与内容校验见[包维护与发布](PACKAGES.md#客户端装配)。保留的 PowerShell 候选也使用该组合；Node 负责阶段依赖、缓存和回执，不调用 PowerShell 脚本。[流程图](assets/build-pipeline.svg)和[流水线提案](proposals/build-pipeline-stages/README.md)给出阶段关系。
 
 稳定版要求 Windows 更新契约及 macOS Sparkle 配置；用户可在设置中控制软件更新，预发布沿用用户选择。候选的 Windows ZIP 与安装包、macOS ZIP 与 DMG 都会校验哈希、归档内容和启动结果。macOS DMG 从通过 ZIP 验收的同一应用生成，挂载只读镜像后核对应用签名与内容。签名仍是 ad-hoc；系统权限、机构登录、升级体验等人工验收见 [发行指南](RELEASE.md)。
 

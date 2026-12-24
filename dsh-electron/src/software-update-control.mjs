@@ -5,7 +5,7 @@ import { createSoftwareUpdateScheduler, mayCheckSoftware } from './software-upda
 
 // Separate from channel preferences, which the Windows helper also writes.
 export async function softwareUpdateControl({ dataRoot, version, policy = 'stable', defaultEnabled = true,
-  supported = true, start, onPolicy = async () => {} }) {
+  supported = true, manualDownload = false, start, onPolicy = async () => {} }) {
   const path = join(dataRoot, 'state/software-update-preferences.json')
   const saved = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
     if (error.code !== 'ENOENT') throw error
@@ -32,7 +32,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
   const snapshot = async () => {
     const status = enabled && backend ? await backend.action('status') : {
       shell: 'electron', version, phase: 'disabled', message: supported ? '软件更新已关闭' : '当前安装包未配置软件更新',
-      update: { enabled: false, state: 'disabled', policy },
+      update: { enabled: false, state: 'disabled', policy, ...(manualDownload ? { manualDownload } : {}) },
     }
     if (enabled && startFailure) {
       status.phase = 'error'; status.message = startFailure
@@ -62,17 +62,25 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
       await persist(next)
       enabled = next
       if (enabled) await open(false)
+      else if (backend?.checksOnChannelSwitch) {
+        // While paused, save choices without contacting a feed. Reopen on the saved channel.
+        const previous = backend
+        backend = undefined
+        await previous.close()
+      }
       return snapshot()
     }
     if (action === 'use-stable-updates' || action === 'use-development-updates') {
-      await requireIdle()
+      const current = await requireIdle()
       const next = action === 'use-development-updates' ? 'development' : 'stable'
       if (backend) {
         const result = await backend.action(action)
         if (result.update?.policy !== next) throw Error(result.update?.error || '软件更新渠道未能切换')
       } else await onPolicy(next)
       policy = next
-      return snapshot()
+      const status = await snapshot()
+      if (backend?.checksOnChannelSwitch && current.policy !== next) status.update.channelChecked = true
+      return status
     }
     if (!enabled || !supported) {
       if (action === 'check-updates' || action === 'check-updates-background') return snapshot()
@@ -86,6 +94,7 @@ export async function softwareUpdateControl({ dataRoot, version, policy = 'stabl
     return result
   }
   return {
+    manualDownload,
     reserveIdle(expectedPolicy, contentIdle) {
       return enqueue(async () => {
         if (closed || reserved || !enabled || !supported) throw Error('软件更新当前不可用于迁移')

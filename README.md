@@ -8,11 +8,11 @@
 
 <div align="center">
 
-[![License: MulanPSL-2.0](https://img.shields.io/badge/license-MulanPSL--2.0-3DA66B?style=flat-square)](LICENSE) [![DSH: 0.2.2-rc.3](https://img.shields.io/badge/DSH-0.2.2--rc.3-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.3) [![Platform: Windows x64 / macOS arm64 / x64](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20arm64%20%2F%20x64-9f2636?style=flat-square)](#安装与使用)
+[![License: MulanPSL-2.0](https://img.shields.io/badge/license-MulanPSL--2.0-3DA66B?style=flat-square)](LICENSE) [![DSH: 0.3.0-rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.4-4169e1?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.4) [![Platform: Windows x64 / macOS arm64 / x64](https://img.shields.io/badge/platform-Windows%20x64%20%7C%20macOS%20arm64%20%2F%20x64-9f2636?style=flat-square)](#安装与使用)
 
 **简体中文** | [English](README_EN.md)
 
-[项目官网](https://ecnu.github.io/EduWork/) · [预装插件](#随包插件) · [安装与使用](#安装与使用) · [数据与隐私](#数据与隐私) · [详细文档](#详细文档) · [Roadmap 讨论](https://github.com/ECNU/EduWork/issues/95)
+[项目官网](https://ecnu.github.io/EduWork/) · [预装插件](#随包插件) · [安装与使用](#安装与使用) · [数据与隐私](#数据与隐私) · [详细文档](#详细文档) · [引用](#引用) · [Roadmap 讨论](https://github.com/ECNU/EduWork/issues/95)
 
 </div>
 
@@ -42,6 +42,7 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [选段批注](packages/dsh-annotation/README.md) | 选中回复片段添加批注，保留来源编号，多条一起发送；复用 DSH 的输入框与草稿。 |
 | [侧边聊天](packages/dsh-side-chat/README.md) | 从消息或选区开启侧聊，带着历史快照继续提问；与主会话分别进行，关闭后归档。可与批注插件联动。 |
 | [决策工具](packages/dsh-decision/README.md) | 通过 SystemOne 服务按标签分类、判断条件概率或按量表评分，配套决策技能；配置服务地址、模型和认证后启用。 |
+| [画图（draw.io）](packages/dsh-diagram/README.md) | 在侧栏离线编辑 .drawio 文件，让智能体检查布局，导出 PNG、SVG 或 PDF。默认关闭，可在插件页启用。 |
 | [VeryMath 数学科研](packages/dsh-verymath/README.md) | 按需选择官方数学工作流程，检查环境、维护术语库和查看论文依赖图。默认关闭，在插件页启用后可逐项选择技能。 |
 | [文献检索](packages/dsh-literature/README.md) | 检索 DBLP、arXiv 文献，获取 BibTeX 与可用全文，把研究资料接入后续任务。 |
 | [本地记忆](packages/dsh-memory/README.md) | 管理本地记忆、检索历史对话，让后续任务接得上已有背景。记忆在本机管理。 |
@@ -51,7 +52,7 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 | [外部智能体](packages/dsh-external-agents/README.md) | 连接本机 Codex、Cursor 或其他 ACP 智能体，在对话中委派任务。默认关闭，可在插件页启用并配置连接。 |
 | [远程访问](packages/dsh-remote-access/README.md) | 通过中继配对手机或另一台电脑，在浏览器里继续本机会话、处理审批。公版需先配置并测试中继；机构发行版可预设中继和账号登录。 |
 | [消息编辑](packages/dsh-message-edit/README.md) | 编辑已发送的消息并从这一轮继续，原会话保留在归档中。默认启用，可在插件页关闭。 |
-| [自动审批](packages/dsh-auto-approval/README.md) | 在指定权限模式下审查命令与文件工具的越界申请，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。 |
+| [自动审批](packages/dsh-auto-approval/README.md) | 在指定权限模式下审查命令与文件工具的越界申请，以及浏览器、日历要你确认的操作，拿不准时交给用户确认。默认关闭，需配置决策服务及权限预设。 |
 <!-- END GENERATED PLUGINS -->
 
 插件也以独立 npm 包维护，可按各自兼容范围供其他 DSH 应用复用。外部模型、邮箱和媒体服务需自行配置；公版不附带模型额度或私人凭据。
@@ -70,6 +71,8 @@ DSH 提供 Agent 运行时与插件体系；EduWork 复用上游的会话、工�
 
 - **Windows**：下载 `setup.zip`，解压后运行安装程序，选择可写的新目录。也可下载完整 Electron ZIP，全部解压后运行 `EduWork-Electron.exe`，保留同目录资源文件。
 - **macOS**：按芯片选择 arm64 或 x64 的 DMG，将应用拖入“应用程序”后打开；也可使用对应 ZIP。首次打开的系统安全提示见 [macOS 说明](docs/MACOS.md)。
+
+- **Linux x86_64 预览**　从 [Releases](https://github.com/ECNU/EduWork/releases) 选择提供 AppImage 的预览版，下载 `.AppImage` 和同名 `.sha256`。在下载目录用 `sha256sum -c <校验文件名>` 核对后，执行 `chmod +x <AppImage 文件名>` 并运行。需要可用的密钥环和用户命名空间，详见 [Linux 运行条件](docs/BUILD.md#linux-x64-appimage)。在「设置 → 关于」可检查当前渠道，下载新版后先退出旧版，再运行新文件。会话和配置保存在用户目录中。
 
 Release 中的 Source code 是源码，不是桌面安装包。从源码运行见[构建指南](docs/BUILD.md)。
 
@@ -133,6 +136,21 @@ Release 中的 Source code 是源码，不是桌面安装包。从源码运行�
 **正常服务调用仍会联网。** 使用远程模型、搜索、邮件、媒体或其他联网工具时，相应服务会收到完成任务所需的数据。模型适配器仍可能携带所选协议的请求标识；上述策略不改变正常 API 请求，也不表示完全匿名。数据处理规则以所选服务为准，自行添加的插件或调整过的发行组合需核对其实际行为。
 
 **诊断文件由用户决定是否分享。** 导出诊断 ZIP 或 Session log 不会自动提交给维护者；Session log 可能包含对话与工具结果，分享前请检查内容，见[使用指南](docs/USER_GUIDE.md#故障诊断)。跨机迁移时，客户端目录之外的工作区文件需另行复制。截图采用演示资料。
+
+## 引用
+
+如果您在研究中使用了 EduWork，欢迎使用以下 BibTeX 条目引用本项目。为方便他人复现，建议在论文中注明所用版本。
+
+```bibtex
+@misc{eduwork2026,
+  author       = {{East China Normal University}},
+  title        = {{EduWork}},
+  year         = {2026},
+  publisher    = {GitHub},
+  journal      = {GitHub repository},
+  howpublished = {\url{https://github.com/ECNU/EduWork}}
+}
+```
 
 <a id="致谢与许可"></a>
 

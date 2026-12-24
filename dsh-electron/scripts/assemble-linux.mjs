@@ -5,6 +5,7 @@ import { chmod, rename } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { verifyPublicShell, verifyDesktopPlugins, finalizeDesktopPlugins } from '../../scripts/dsh030/desktop-payload.mjs'
 import { assertPreparedNode } from '../../scripts/lib/node-runtime-contract.mjs'
 import {
   capture, copyFileTo, copyTree, ensureDir, fullPath, isFile, isMainModule,
@@ -22,7 +23,7 @@ const payloadFilters = {
   excludeDir: name => name === '__pycache__',
 }
 
-export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, node = process.execPath } = {}) {
+export async function assembleLinux({ product, shellBuild, electronRuntime, output, version, releaseChecks = false, node = process.execPath } = {}) {
   if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux AppImage assembly requires a Linux x64 host')
   if (!await isFile(join(electronRuntime, 'electron'))) {
     throw new Error('ElectronRuntime must point to the extracted Linux runtime containing electron')
@@ -36,6 +37,8 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await runNode(join(scriptRoot, '../../scripts/verify-product-release-identity.mjs'), [product, version])
     .catch(() => { throw new Error('Product release identity verification failed') })
   const receipt = await readJSON(join(shellBuild, 'source-receipt.json'))
+  await verifyPublicShell(identity, receipt)
+  const expectedPlugins = await verifyDesktopPlugins(product, identity, 'linux-x64')
   if (identity.dshCommit !== receipt.dshCommit) throw new Error('Electron and product DSH versions differ')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   assertPreparedNode(nodeVersion, receipt.host.nodeVersion)
@@ -56,6 +59,7 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   await copyFileTo(join(shellBuild, 'source-receipt.json'), join(app, 'source-receipt.json'))
   await copyTree(product, join(output, 'resources/product'), { skipLinks: true })
   const runtimeFiles = await pruneRuntimeFiles(join(output, 'resources/product'), 'linux-x64')
+  await finalizeDesktopPlugins(join(output, 'resources/product'), identity, expectedPlugins)
   await ensureDir(join(output, 'resources/runtime'))
   await copyFileTo(node, join(output, 'resources/runtime/node'))
   await copyFileTo(nodeLicense, join(output, 'resources/runtime/LICENSE-Node'))
@@ -81,6 +85,13 @@ export async function assembleLinux({ product, shellBuild, electronRuntime, outp
   const bootstrap = JSON.parse(await capture(node, [join(scriptRoot, '../../scripts/check-publisher-bootstrap.mjs'), product, config.configurationOwnership])
     .catch(() => { throw new Error('Publisher bootstrap validation failed') }))
   if (bootstrap.enabled) config.updateChannel = 'disabled-candidate'
+  if (releaseChecks) {
+    if (bootstrap.enabled || identity.distribution !== 'eduwork' || config.configurationOwnership !== 'user')
+      throw Error('Only the public Linux release may check GitHub')
+    config.linuxReleaseChecks = true
+    config.updates = { ...config.updates, provider: 'github', repository: 'ECNU/EduWork' }
+    config.updateChannel = config.updates.defaultPolicy
+  }
   if (identity.sourceAlpha && identity.automaticUpdates !== true) { config.sourceAlpha = true; config.appId += '.alpha' }
   await writeJSON(join(app, 'eduwork.desktop.json'), config)
 
