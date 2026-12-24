@@ -13,10 +13,11 @@ import { loadDistributionBundleLayers, mergeDistributionConfigPatches } from './
 import { patchRemotionBundlerRuntime } from './patch-remotion-bundler-runtime.mjs'
 import { patchPermissionIconsRuntime } from './patch-permission-icons-runtime.mjs'
 import { patchChatUserContentRuntime } from './patch-chat-user-content-runtime.mjs'
+import { patchOidcImageBudgetRuntime } from './patch-oidc-image-budget-runtime.mjs'
 import { verifyRuntime } from './dsh030/check.mjs'
 import { copyPlugins } from './dsh030/prepare-product.mjs'
 import { adaptPrivateManifest, checkDevelopmentPlugins, installExtras, prepareDevelopmentRenderer, verifyInstalledPlugins } from './dsh030/product-inputs.mjs'
-import { readPublishedPackageLocks, verifyPublishedPackageFiles } from './published-package-inputs.mjs'
+import { publishedPackageFiles, readPublishedPackageLocks, verifyPublishedPackageFiles } from './published-package-inputs.mjs'
 import { pinnedDshDirectory, verifyPinnedDshReceipt } from './pinned-dsh-contract.mjs'
 import { selectOptionalProductBundles, productOptionalBundlePolicy } from './optional-product-bundles.mjs'
 
@@ -60,11 +61,18 @@ const modules = join(paths.output, 'd/node_modules')
 // Settings navigation icons use the official settings.section.icon Slot since rc.1.
 const extraRuntimePackages = await installExtras(join(paths.output, 'd'))
 const omittedPackages = await copyPlugins(paths.dependencies, modules, externalPackages, { omitUnused: true })
+const oidcImageBudgetPatches = await patchOidcImageBudgetRuntime(modules)
+// The DSH0.3-compatible OIDC bytes are now the product's reviewed plugin
+// content. Record their hashes so the later published-input verification sees
+// the exact patched bytes instead of the stale pre-patch npm inventory.
+if (!publishedFiles['@eduwork/dsh-oidc']) throw new Error('The patched OIDC plugin is missing from the published inventory')
+publishedFiles['@eduwork/dsh-oidc'] = (await publishedPackageFiles([{ name: '@eduwork/dsh-oidc' }], modules))['@eduwork/dsh-oidc']
 const runtimePatches = [
   ...await prepareDevelopmentRenderer(modules),
   ...await patchRemotionBundlerRuntime(join(modules, '@eduwork/node_modules')),
   await patchChatUserContentRuntime(modules),
   await patchPermissionIconsRuntime(modules),
+  ...oidcImageBudgetPatches,
 ]
 const exists = async path => access(path).then(() => true, () => false)
 // Published packages were copied from the locked npm dependencies above.

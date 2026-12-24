@@ -317,9 +317,9 @@ test('non-reasoning models force the adapter internal off level', async () => {
   assert.equal(streamed[0].reasoningEffort, 'off')
 })
 
-test('both enterprise wrappers preserve image request targets and old adapter identity sizing', async () => {
+test('both enterprise wrappers preserve image request targets and DSH 0.3 identity sizing', async () => {
   const image = { width: 640, height: 480, bytes: 1000 }
-  const target = { width: 320, height: 240, maxBytes: 500 }
+  const target = { width: 320, height: 240, maxImageBytes: 500, imageTargetBytes: 500 }
   const inner = new class extends LlmAdapter { imageRequestTarget(provider, model, input) {
     assert.equal(provider, 'campus'); assert.equal(model, 'vision'); assert.equal(input, image)
     return target
@@ -328,7 +328,7 @@ test('both enterprise wrappers preserve image request targets and old adapter id
   const scoped = new AuthorizationScopedAdapter(transformed, undefined, () => { throw new Error('metadata must not acquire authorization') })
   assert.equal(scoped.imageRequestTarget('campus', 'vision', image), target)
   for (const Adapter of [TransformingEnterpriseAdapter, AuthorizationScopedAdapter])
-    assert.deepEqual(new Adapter({}, {}).imageRequestTarget('campus', 'vision', image), { width: 640, height: 480, maxBytes: 1000 })
+    assert.deepEqual(new Adapter({}, {}).imageRequestTarget('campus', 'vision', image), { width: 640, height: 480, maxImageBytes: 1000, imageTargetBytes: 1000 })
   const ctx = new Context()
   try {
     await ctx.plugin(LlmRuntime)

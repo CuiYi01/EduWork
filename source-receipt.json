@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T01:17:44.585Z",
-  "fileSetSHA256": "342a0a599cb4ce7dd12690bc6e3924921753980401250122d187a5132647ffd7",
+  "createdAt": "2026-12-24T02:26:44.439Z",
+  "fileSetSHA256": "9a5187913cec4a35860a9a975239fa58f972da19772f930ef7957627f1c3432e",
   "files": [
     {
       "path": ".gitattributes",
@@ -7677,7 +7677,7 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/authorization-scope.js",
-      "sha256": "3e536c1426e35e14af6946c2f7bda17e24ae04f92482e75e6f876cd38e8294e0"
+      "sha256": "a0401253979a261577c331ae91d97b344acca0ea3b6d58fb38a0fd38b2ced7e4"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/core.js",
@@ -7685,11 +7685,11 @@
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/index.js",
-      "sha256": "a751f48a5c93216354c3a5f12333663f973c76619d353a77dd91dc13ed0de615"
+      "sha256": "4fc641550ed948d1b7f5a97eccf7721bbe1682fecd001f83dd4473774f5995d3"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/transform-adapter.js",
-      "sha256": "9b8f2d5b725bdd8a63ecfb435be71e600855d82e7f6689891e13b99b8f7c428c"
+      "sha256": "14a303f77eac78c3d63463c2cb73fd3b7cd54ba4a54f3b73e6e4cf6c4c71a36b"
     },
     {
       "path": "packages/dsh-oidc/src/host/provider/transforms.js",
@@ -7785,7 +7785,7 @@
     },
     {
       "path": "packages/dsh-oidc/test/provider.test.js",
-      "sha256": "c3dcac82524bb2079be9e11a7e5e4b45a8a663b2452422ffad69b65e7804f41c"
+      "sha256": "f3bc927324159add1595b121c2bda57ef5c3fb8282773fc40d8d000ec3500510"
     },
     {
       "path": "packages/dsh-oidc/test/resource-host.test.js",
@@ -25069,7 +25069,7 @@
     },
     {
       "path": "scripts/assemble-pinned-dsh-source-product.mjs",
-      "sha256": "322c98ef3980406a95e076afc6327647d79fa35bae2383498d286346d44714cd"
+      "sha256": "b47aa9b8ae6d7b9ce3c9f08132402b8d0f9490bdea984b0787cf6f528a560379"
     },
     {
       "path": "scripts/assemble-windows-installed-candidate.mjs",
@@ -25229,7 +25229,7 @@
     },
     {
       "path": "scripts/dsh030/desktop-payload.mjs",
-      "sha256": "6e548e4d2eb5a8e8a295dd9a3a4bbdbedf6a1406bd6a1aa591dc29500a0c1124"
+      "sha256": "a0834735c924315928eb8a991f64a32aaed4849568dca9eb126c573196c2243c"
     },
     {
       "path": "scripts/dsh030/desktop-smoke.mjs",
@@ -25578,6 +25578,10 @@
     {
       "path": "scripts/patch-entry-customization-runtime.mjs",
       "sha256": "01c2f0d81e431f2c88070c8810308e059522f9c287c770951b153c54dc1dc80b"
+    },
+    {
+      "path": "scripts/patch-oidc-image-budget-runtime.mjs",
+      "sha256": "cacd67c08f9dfeb48b370e9850aecb6a55f03cd7a312176e09fdafa303840c08"
     },
     {
       "path": "scripts/patch-permission-icons-runtime.mjs",

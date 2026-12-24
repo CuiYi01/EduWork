@@ -11,7 +11,7 @@ export class AuthorizationScopedAdapter {
   imageRequestPricing(provider, model) { return this.inner.imageRequestPricing(provider, model) }
   imageRequestTarget(provider, model, image) {
     return this.inner.imageRequestTarget?.(provider, model, image)
-      ?? { width: image.width, height: image.height, maxBytes: image.bytes }
+      ?? { width: image.width, height: image.height, maxImageBytes: image.bytes, imageTargetBytes: image.bytes }
   }
   listModels(provider) { return this.inner.listModels(provider) }
   resolveModel(provider, model, signal) { return this.inner.resolveModel(provider, model, signal) }
