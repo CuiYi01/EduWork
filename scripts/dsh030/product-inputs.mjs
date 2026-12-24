@@ -118,14 +118,21 @@ export function windowsPluginFiles(files, platform = 'win32-x64') {
 
 // Match the published-package fields of the normal assembler, without
 // promoting an isolated desktop to a publishable product.
-export async function publishedPluginReceipt(d, externalPackages) {
+export async function publishedPluginReceipt(d, externalPackages, expectedFiles) {
   assert.deepEqual(externalPackages.map(p => p.name).sort(), [...pluginNames].sort(), 'Unexpected desktop plugin set')
   const locks = await readPublishedPackageLocks(candidate)
   assert.deepEqual(locks.map(p => p.name), [...pluginNames].sort(), 'Incomplete published package locks')
   const pluginInstallLockSHA256 = await digest(join(d, '.eduwork-plugin-install-lock.json'))
   assert.equal(pluginInstallLockSHA256,
     await digest(join(candidate, 'source-probe/package-lock.json')), 'Unexpected packaged plugin lock')
-  const files = await verifyInstalledPlugins(locks, join(d, 'node_modules'))
+  // The assembly may carry hash-qualified runtime patches for published
+  // packages (for example the DSH0.3 OIDC image-budget fix). In that case
+  // compare the packaged bytes with the patched inventory recorded by the
+  // assembly instead of demanding the original npm installedFilesSHA256.
+  const files = expectedFiles === undefined
+    ? await verifyInstalledPlugins(locks, join(d, 'node_modules'))
+    : await publishedPackageFiles(locks, join(d, 'node_modules'))
+  if (expectedFiles !== undefined) assert.deepEqual(files, expectedFiles, 'Stale published plugin file receipt')
   for (const lock of locks) {
     assert.deepEqual(externalPackages.find(p => p.name === lock.name), {
       ...lock, source: 'npm', manifestSHA256: files[lock.name]['package.json'],
@@ -148,7 +155,7 @@ export async function expectedWindowsPlugins(product, identity, platform) {
     return
   }
   assert(publishedPackageFiles && pluginInstallLockSHA256, 'Missing published plugin receipt')
-  const expected = await publishedPluginReceipt(d, externalPackages)
+  const expected = await publishedPluginReceipt(d, externalPackages, publishedPackageFiles)
   assert.equal(pluginInstallLockSHA256, expected.pluginInstallLockSHA256, 'Stale plugin install lock receipt')
   assert.deepEqual(publishedPackageFiles, expected.publishedPackageFiles, 'Stale published plugin file receipt')
   return windowsPluginFiles(expected.publishedPackageFiles, platform)

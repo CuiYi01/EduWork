@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T02:27:47.256Z",
-  "fileSetSHA256": "48cc1c15f0d7a8fe5ff63ea6d12a5ae432b036833ee84cee48187dd25a33dbf9",
+  "createdAt": "2026-12-24T02:33:15.902Z",
+  "fileSetSHA256": "6009ad4b8c6d96cb1703462738b5943c3404b9120737535adaac6dd01ffdbaab",
   "files": [
     {
       "path": ".gitattributes",
@@ -25257,7 +25257,7 @@
     },
     {
       "path": "scripts/dsh030/product-inputs.mjs",
-      "sha256": "d4092c4b98a31632b34d14c35878ccbce9db274f18e48db4970c59c65726418e"
+      "sha256": "a1afa8cadb3904e1c441181012128688cd4599b074591732f678e4d9a4760cec"
     },
     {
       "path": "scripts/dsh030/product-inputs.test.mjs",
