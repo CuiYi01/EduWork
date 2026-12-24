@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T00:52:02.206Z",
-  "fileSetSHA256": "3b266da89b9d6f827669cb96b25a6448a3455289a86558d4e9dfaf6cef5b9b9a",
+  "createdAt": "2026-12-24T01:11:59.451Z",
+  "fileSetSHA256": "1c9585127451aadf1c97fa2e63e15e219b00371f19e894dcb7e09375f2fbe9ef",
   "files": [
     {
       "path": ".gitattributes",
@@ -1909,7 +1909,7 @@
     },
     {
       "path": "dsh-host/dsh-compatibility.mjs",
-      "sha256": "a530dd25b602f83b3a73c189db4fcbec5807d44553ab2f425d844c85dc1d342b"
+      "sha256": "7d70ff882cb1de96ffbb215911e0bfa77f6256bcd722ce22a77c968fc5b0ae3d"
     },
     {
       "path": "dsh-host/enterprise-model-updates.mjs",
@@ -2013,7 +2013,7 @@
     },
     {
       "path": "dsh-host/test/dsh-compatibility.test.mjs",
-      "sha256": "5f1d735a351c9f9c4294469b356c90c4041abcb910a686e8238ca40700c62620"
+      "sha256": "36e515bf59a39f88f568889b866324a52b825c85a4ca1abcd5b17dcf59627cf6"
     },
     {
       "path": "dsh-host/test/enterprise-model-updates.test.mjs",

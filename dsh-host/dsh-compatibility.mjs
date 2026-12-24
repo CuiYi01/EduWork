@@ -5,6 +5,15 @@ import { resolve } from 'node:path'
 
 // API compatibility is independent of the exact artifacts selected by a build.
 export const rebuiltDshPeerRange = '>=0.2.0-rc.2 <0.3.0-0 || >=0.2.2-rc.1 <0.2.3-0'
+// CPPU's four edition-owned plugins were reviewed against the DSH 0.3.0-rc.4
+// plugin API for the 0.5 candidate. Keep this an exact, named qualification:
+// a future Runtime bump or a different edition plugin must be reviewed again.
+export const cppu030QualifiedEditionPlugins = new Set([
+  '@cppu/dsh-tool-knowledge-search',
+  '@cppu/dsh-tool-data-query',
+  '@cppu/dsh-plugin-default-calendar',
+  '@cppu/dsh-desktop-pet',
+])
 export function isDsh020(version, minimum = '0.2.0-rc.1') {
   try {
     versionParts(version)
@@ -18,6 +27,12 @@ export function isDsh020(version, minimum = '0.2.0-rc.1') {
 export function rebuiltDshPeers(manifest, version, { editionOwned = false } = {}) {
   const owned = /^@(eduwork|chatecnu-work)\//.test(manifest.name ?? '') || editionOwned && /^@[a-z0-9-]+\/[a-z0-9._-]+$/.test(manifest.name ?? '') && !/^@deepseek-ai\//.test(manifest.name)
   if (!owned) throw Error('Only rebuilt distribution-owned plugins may project DSH peers')
+  if (editionOwned && version === '0.3.0-rc.4' && cppu030QualifiedEditionPlugins.has(manifest.name ?? '')) {
+    return Object.fromEntries(Object.entries(manifest.peerDependencies ?? {}).map(([name, value]) => [
+      name, /^@deepseek-ai\/dsh(?:-|$)/.test(name) ? version
+        : name === '@deepseek-ai/cordis' ? '4.2.1' : name === '@deepseek-ai/schemastery' ? '3.20.1' : value,
+    ]))
+  }
   const [[major, minor]] = versionParts(version)
   const native020 = isDsh020(version, '0.2.0-rc.2')
   if (!native020 && (major !== 0 || minor !== 1)) throw Error('This DSH API series needs explicit compatibility qualification')

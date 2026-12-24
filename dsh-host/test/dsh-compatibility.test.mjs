@@ -23,6 +23,14 @@ test('only owned rebuilt plugins receive the native API range; other peers and s
   assert.throws(() => rebuiltDshPeers({ ...source, name: '@third-party/example' }, '0.2.0-rc.2'), /distribution-owned/)
   assert.equal(rebuiltDshPeers({ ...source, name: '@ustc/tokenworks-bootstrap' }, '0.2.0-rc.2', { editionOwned: true })['@deepseek-ai/dsh'], rebuiltDshPeerRange)
   for (const name of ['@deepseek-ai/dsh-tools', 'unscoped', undefined]) assert.throws(() => rebuiltDshPeers({ ...source, name }, '0.2.0-rc.2', { editionOwned: true }), /distribution-owned/)
+  const cppu = { name: '@cppu/dsh-tool-knowledge-search', peerDependencies: { '@deepseek-ai/dsh-tools': '0.1.2-rc.1', '@deepseek-ai/cordis': '4.0.2', '@deepseek-ai/schemastery': '3.18.0', other: '^2.0.0' } }
+  const qualified = rebuiltDshPeers(cppu, '0.3.0-rc.4', { editionOwned: true })
+  assert.equal(qualified['@deepseek-ai/dsh-tools'], '0.3.0-rc.4')
+  assert.equal(qualified['@deepseek-ai/cordis'], '4.2.1')
+  assert.equal(qualified['@deepseek-ai/schemastery'], '3.20.1')
+  assert.equal(qualified.other, '^2.0.0')
+  assert.throws(() => rebuiltDshPeers({ ...cppu, name: '@cppu/unreviewed' }, '0.3.0-rc.4', { editionOwned: true }), /qualification/)
+  assert.throws(() => rebuiltDshPeers(cppu, '0.3.0-rc.5', { editionOwned: true }), /qualification/)
 })
 
 test('broader peer ranges do not qualify an unknown or mixed desktop kernel', () => {
