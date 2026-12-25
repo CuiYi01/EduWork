@@ -8,13 +8,15 @@ import { capture, download, ensureDir, fullPath, isFile, isMainModule, pathExist
 const root = fileURLToPath(new URL('../', import.meta.url))
 
 export async function prepareLinuxReleaseInputs({ output } = {}) {
-  if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux inputs require a Linux x64 host')
+  if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) throw new Error('Linux inputs require a Linux x64 or arm64 host')
+  const linuxTarget = process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64'
+  const nodeAssetKey = process.arch === 'arm64' ? 'linux-arm64' : 'linux-amd64'
   output = fullPath(output)
   if (await pathExists(output)) throw new Error('Use a new Linux input directory')
   await ensureDir(output)
   const manifest = await readJSON(join(root, 'dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json'))
-  const asset = manifest.assets['linux-amd64']
-  if (!asset?.url || !asset?.sha256 || !asset.archiveRoot) throw new Error('The Node runtime manifest has no Linux x64 asset')
+  const asset = manifest.assets[nodeAssetKey]
+  if (!asset?.url || !asset?.sha256 || !asset.archiveRoot) throw new Error(`The Node runtime manifest has no ${linuxTarget} asset`)
   const archive = join(output, 'node.tar.xz')
   await download(asset.url, archive, { sha256: asset.sha256 })
   const nodeRoot = join(output, 'node')
@@ -25,7 +27,7 @@ export async function prepareLinuxReleaseInputs({ output } = {}) {
   if (!await isFile(node) || !await isFile(license)) throw new Error('Extracted Linux Node runtime is incomplete')
   const nodeVersion = (await capture(node, ['--version'])).trim()
   await writeJSON(join(output, 'inputs.json'), {
-    schemaVersion: 1, platform: 'linux-x64', node, nodeVersion, nodeSHA256: await sha256File(node),
+    schemaVersion: 1, platform: linuxTarget, node, nodeVersion, nodeSHA256: await sha256File(node),
     source: { url: asset.url, sha256: asset.sha256 },
   })
   return { node, nodeVersion }

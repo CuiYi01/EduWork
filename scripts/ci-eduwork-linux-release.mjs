@@ -13,7 +13,10 @@ import { assertPinnedNodeVersion } from './lib/node-runtime-contract.mjs'
 import { writeStageTimingsEvidence } from './lib/desktop-build-evidence.mjs'
 
 export async function ciEduworkLinuxRelease({ coreRoot, editionRoot, distributionConfig, version, output, development = false, releaseNotesFile = '', releaseNotesApproved = false, jobs = 0, cacheRoot = '', recipe = 'pinned-source', verifySnapshot = true, upstreamSource = '' } = {}) {
-  if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('Linux release requires a Linux x64 runner')
+  if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) throw new Error('Linux release requires a Linux x64 or arm64 runner')
+  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+  const linuxPlatform = arch === 'arm64' ? 'linux-aarch64' : 'linux-x86_64'
+  const linuxTarget = arch === 'arm64' ? 'linux-arm64' : 'linux-x64'
   assertPinnedNodeVersion()
   const plan = await desktopBuildPlan({ core: coreRoot, edition: editionRoot, version, includeLegacyValidation: false })
   if (development && !desktopVersion(version).prerelease) throw new Error('Development artifacts require a prerelease version')
@@ -31,10 +34,10 @@ export async function ciEduworkLinuxRelease({ coreRoot, editionRoot, distributio
     if (!(await readFile(file, 'utf8')).trim()) throw Error('Empty release notes')
     releaseNotes = { file: releaseNotesFile, approved: true, sha256: await sha256File(file) }
   } else if (releaseNotesFile || releaseNotesApproved) throw Error('Unexpected public release notes')
-  const parameters = { releaseNotes, arch: 'x64', kind: 'eduwork-linux-release', version, edition: name, distributionConfig, development, verifySnapshot, recipe, sourceIdentity, coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), cacheRoot, upstreamSource: upstreamSource ? fullPath(upstreamSource) : '' }
-  const receiptBase = { releaseNotes, dshVersion: plan.dshVersion, dshCommit: plan.upstreamCommit, schemaVersion: 1, kind: 'eduwork-linux-release', version, edition: name, platform: 'linux-x86_64', shell: 'electron', validationProfile: 'appimage-assembly-v1', sourceSnapshotVerified: verifySnapshot, recipe, sourceIdentity, automaticUpdates: false, coreCommit: sourceIdentity.core.commit, editionCommit: sourceIdentity.edition.commit }
+  const parameters = { releaseNotes, arch, kind: 'eduwork-linux-release', version, edition: name, distributionConfig, development, verifySnapshot, recipe, sourceIdentity, coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), cacheRoot, upstreamSource: upstreamSource ? fullPath(upstreamSource) : '' }
+  const receiptBase = { releaseNotes, dshVersion: plan.dshVersion, dshCommit: plan.upstreamCommit, schemaVersion: 1, kind: 'eduwork-linux-release', version, edition: name, platform: linuxPlatform, shell: 'electron', validationProfile: 'appimage-assembly-v1', sourceSnapshotVerified: verifySnapshot, recipe, sourceIdentity, automaticUpdates: false, coreCommit: sourceIdentity.core.commit, editionCommit: sourceIdentity.edition.commit }
   const stages = [...pinnedSourceStages({ coreRoot: fullPath(coreRoot), editionRoot: fullPath(editionRoot), version, verifySnapshot, upstreamSource: parameters.upstreamSource }), ...linuxStages({ coreRoot: fullPath(coreRoot), receiptBase })]
-  const workspace = new Workspace({ root: fullPath(output), parameters, stages, platform: 'linux-x64' })
+  const workspace = new Workspace({ root: fullPath(output), parameters, stages, platform: linuxTarget })
   await workspace.enter()
   let result = { ...receiptBase, passed: false, checks: {} }
   try {

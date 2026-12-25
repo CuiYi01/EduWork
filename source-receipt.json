@@ -4,8 +4,8 @@
   "edition": "generic",
   "version": "0.5.0",
   "sourceState": "local-development-snapshot",
-  "createdAt": "2026-12-24T03:11:48.861Z",
-  "fileSetSHA256": "7788a75908a9fbfa50335787d97b1907f587511996c026ccae1768b4b23c94a7",
+  "createdAt": "2026-12-25T03:56:48.429Z",
+  "fileSetSHA256": "94aeab0fe8b1786e4adb7604fd274956988763b8cb0dd0931039780a5ec1527c",
   "files": [
     {
       "path": ".gitattributes",
@@ -194,6 +194,10 @@
     {
       "path": "CITATION.cff",
       "sha256": "5cca5a305729d879c43ecf6d4a2289cee8cd557088fc031a1742c306e8b68bee"
+    },
+    {
+      "path": "config/appimage-aarch64.lock.json",
+      "sha256": "8040d4d5487d019978bb121ce2dfe0cf15bd1584f4b313bbef1d0a0656c3d2ab"
     },
     {
       "path": "config/appimage.lock.json",
@@ -897,7 +901,7 @@
     },
     {
       "path": "dsh-desktop/internal/productruntime/builtin/node-runtime-manifest.json",
-      "sha256": "1d89fc2042a0847197b9d04460f2002cd20c7cb4c0235b4d5adb06fcc9b07618"
+      "sha256": "f6f0f59714f5aa244cdfef0916955cee881a32559a6bb8f1068583a7095ab762"
     },
     {
       "path": "dsh-desktop/internal/productruntime/builtin/python-runtime-manifest.json",
@@ -1105,7 +1109,7 @@
     },
     {
       "path": "dsh-electron/scripts/assemble-linux.mjs",
-      "sha256": "7b45f2c85599717ddb37f995b6ceb26fd97b249419a9d5dd7d2a8b856062fc87"
+      "sha256": "13a618ff3b831c44ec77bcc20773bb0404f3d2195313f61bda829ec4c4b34e3f"
     },
     {
       "path": "dsh-electron/scripts/assemble-macos.mjs",
@@ -25121,7 +25125,7 @@
     },
     {
       "path": "scripts/ci-eduwork-linux-release.mjs",
-      "sha256": "f0eb1924c29c4ebcf8ce58901b17dea0eea8cd12e000be027d31e258e05673aa"
+      "sha256": "dd7d9e6f60cc3e3ae71f8fa07167fbb2324c61c6b3e35c118e49207183d4070b"
     },
     {
       "path": "scripts/ci-eduwork-macos-release.mjs",
@@ -25193,7 +25197,7 @@
     },
     {
       "path": "scripts/desktop-build-targets.mjs",
-      "sha256": "faebc4878d5daeeadad22fbd912f2621fb9a911d3af152a23445ab86d70d643d"
+      "sha256": "3f0c8422f3619b863528ce2774e1755a05d6916a9224f4ba9ccbfdf8cba4bef6"
     },
     {
       "path": "scripts/dev-eduwork-web.mjs",
@@ -25361,7 +25365,7 @@
     },
     {
       "path": "scripts/lib/linux-stages.mjs",
-      "sha256": "1fd1c1bf7e18edd99f73cf9b0e8aacf18bfcae2a29b801a9bc6e89dd4f5e781a"
+      "sha256": "d9a56e4a6a920a2c95c447460e60472826d6efda00673cd70ca5df8aa293d0f5"
     },
     {
       "path": "scripts/lib/local-install.mjs",
@@ -25529,7 +25533,7 @@
     },
     {
       "path": "scripts/package-linux-appimage.mjs",
-      "sha256": "8eac99b6dbd470bc07889563d48a520926d3f3df79883e171186f109bb856b15"
+      "sha256": "f7ddbb79a35be9478be6cfd398510420b74eb81f8addb3a7ad736f7aa8003079"
     },
     {
       "path": "scripts/package-macos-external-config.mjs",
@@ -25673,7 +25677,7 @@
     },
     {
       "path": "scripts/prepare-linux-release-inputs.mjs",
-      "sha256": "534c5931ccae19a2b70a9111ea6dfdc4ce65217838f8859e696ebca377700a0d"
+      "sha256": "43a1d72915bc96ae5a9881bc5c182f348fc1e02c548126c9b543944ba49b8643"
     },
     {
       "path": "scripts/prepare-macos-dmg.mjs",

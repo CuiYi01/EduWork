@@ -8,6 +8,8 @@ import { prepareLinuxReleaseInputs } from '../prepare-linux-release-inputs.mjs'
 import { acceptLinuxAppImage, assertLinuxAcceptance } from '../accept-linux-appimage.mjs'
 
 export function linuxStages({ coreRoot, receiptBase }) {
+  const appImageArch = process.arch === 'arm64' ? 'aarch64' : 'x86_64'
+  const linuxPlatform = process.arch === 'arm64' ? 'linux-aarch64' : 'linux-x86_64'
   return [
     stage({
       name: 'native-inputs', description: 'Linux x64 Node runtime', outputs: ['inputs'],
@@ -21,7 +23,7 @@ export function linuxStages({ coreRoot, receiptBase }) {
         const inputs = await readJSON(workspace.resolvePath('inputs/inputs.json'))
         const candidate = workspace.resolvePath('desktop/candidate')
         await assembleLinux({ releaseChecks: Boolean(receiptBase.releaseNotes), product: workspace.resolvePath('product'), shellBuild: workspace.resolvePath('shell'), electronRuntime: workspace.resolvePath('electron/runtime'), output: candidate, version: workspace.parameters.version, node: inputs.node })
-        const packaged = await packageLinuxAppImage({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-x86_64.AppImage`), cacheRoot: workspace.parameters.cacheRoot, stagingRoot: workspace.resolvePath('appimage-staging') })
+        const packaged = await packageLinuxAppImage({ candidate, output: workspace.resolvePath(`desktop/${workspace.parameters.edition}-${workspace.parameters.version}-linux-${appImageArch}.AppImage`), cacheRoot: workspace.parameters.cacheRoot, stagingRoot: workspace.resolvePath('appimage-staging') })
         await writeJSON(workspace.resolvePath('desktop/package.json'), packaged)
       },
     }),
@@ -62,7 +64,7 @@ export function linuxStages({ coreRoot, receiptBase }) {
             throw Error('Linux candidate has unexpected update or DSH identity')
           await copyFile(join(coreRoot, receiptBase.releaseNotes.file), join(publish, 'RELEASE-NOTES.md'))
         }
-        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, automaticUpdates: false, softwareAutoUpdate: false, platform: 'linux-x86_64', productName: release.productName })
+        await writeJSON(join(publish, 'release-receipt.json'), { ...receiptBase, passed: true, checks: { appimage: 'passed', linuxStartup: 'passed' }, acceptance, asset: { name: packaged.output.split(/[\\/]/).at(-1), bytes: packaged.bytes, sha256: packaged.sha256 }, automaticUpdates: false, softwareAutoUpdate: false, platform: linuxPlatform, productName: release.productName })
       },
     }),
   ]

@@ -12,8 +12,9 @@ import {
 
 const scriptRoot = dirname(fileURLToPath(import.meta.url))
 
-async function resolveTools(toolPath, cacheRoot, runtimePath = '') {
-  const lock = await readJSON(join(scriptRoot, '../config/appimage.lock.json'))
+async function resolveTools(toolPath, cacheRoot, runtimePath = '', appImageArch = 'x86_64') {
+  const lockFile = appImageArch === 'aarch64' ? 'appimage-aarch64.lock.json' : 'appimage.lock.json'
+  const lock = await readJSON(join(scriptRoot, '../config', lockFile))
   if (toolPath) {
     toolPath = fullPath(toolPath)
     if (!await isFile(toolPath)) throw new Error(`AppImage tool is missing: ${toolPath}`)
@@ -37,7 +38,8 @@ async function resolveTools(toolPath, cacheRoot, runtimePath = '') {
 }
 
 export async function packageLinuxAppImage({ candidate, output, appimagetool = '', appimageRuntime = '', cacheRoot = '', stagingRoot = '' } = {}) {
-  if (process.platform !== 'linux' || process.arch !== 'x64') throw new Error('AppImage packaging requires a Linux x64 host')
+  if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) throw new Error('AppImage packaging requires a Linux x64 or arm64 host')
+  const appImageArch = process.arch === 'arm64' ? 'aarch64' : 'x86_64'
   candidate = fullPath(candidate)
   if (!await isFile(join(candidate, 'eduwork.bin')) || !await isFile(join(candidate, 'resources/app/eduwork.desktop.json'))) {
     throw new Error('Candidate is not an assembled Linux Electron directory')
@@ -62,10 +64,10 @@ export async function packageLinuxAppImage({ candidate, output, appimagetool = '
     await chmod(join(appDir, 'AppRun'), 0o755)
     const version = release.version
     const product = release.productName === 'EduWork-ECNU' ? 'EduWork-ECNU' : 'EduWork'
-    output = fullPath(output || join(dirname(candidate), `${product}-${version}-linux-x86_64.AppImage`))
+    output = fullPath(output || join(dirname(candidate), `${product}-${version}-linux-${appImageArch}.AppImage`))
     if (await pathExists(output)) throw new Error(`AppImage output already exists: ${output}`)
-    const tools = await resolveTools(appimagetool, cacheRoot, appimageRuntime)
-    await run(tools.tool, ['--appimage-extract-and-run', '--runtime-file', tools.runtime, appDir, output], { env: { ARCH: 'x86_64', TMPDIR: staging } })
+    const tools = await resolveTools(appimagetool, cacheRoot, appimageRuntime, appImageArch)
+    await run(tools.tool, ['--appimage-extract-and-run', '--runtime-file', tools.runtime, appDir, output], { env: { ARCH: appImageArch, TMPDIR: staging } })
     const info = await statEntry(output)
     if (!info?.isFile() || info.size < 1) throw new Error('appimagetool did not produce an AppImage')
     await chmod(output, 0o755)
